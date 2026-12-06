@@ -409,6 +409,9 @@ body { overflow-x: hidden; padding-left: env(safe-area-inset-left, 0px); padding
 .fld input[pattern]:invalid { border-color: var(--out); }
 .ex-sel { width: 190px; max-width: 100%; min-width: 0; padding-right: 8px; cursor: pointer; text-overflow: ellipsis; }
 .ex-pill { display: inline-block; margin-left: 4px; }
+.stat { margin-top: 6px; display: grid; gap: 6px; max-width: 70ch; font-size: 14px; color: var(--ink-2); }
+.stat p { margin: 0; }
+.stat .sub { padding-left: 1.6em; }
 /* no zoom on focus (iOS zooms into fields set below 16px) */
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (pointer: coarse) { input, select, textarea, .tpl-out, .sheet-card textarea { font-size: 16px !important; } }
@@ -811,6 +814,15 @@ const QDEF = {
     after: (s, v) => { if (v === 'no') { s.offences = []; offDirty = true; } } },
   ftr: { kind: 'check', node: 'dec', title: 'FVIR triggers', ref: 'FV reporting', show: inScope, cls: 'two m1',
     hint: 'Any one requires an FVIR.',
+    s6a: [
+      '(1) For the purposes of this Act, a child is exposed to family violence or personal violence if the child sees or hears the violence or otherwise experiences the effects of the violence.',
+      '(2) Examples of situations that may constitute a child being exposed to family violence or personal violence include (but are not limited to) the child:',
+      '(a) overhearing threats of death or personal injury to a person; or',
+      '(b) seeing or hearing an assault of a person; or',
+      '(c) comforting or providing assistance to a person who has been assaulted; or',
+      '(d) cleaning up a site after property damage; or',
+      '(e) being present when police or ambulance officers attend an incident involving the violence.'
+    ],
     opts: [
       { v: 'alert', label: 'An alert states an FVIR is required' },
       { v: 'elder', label: 'Elder abuse', hint: 'Aboriginal 55 or over; non-Aboriginal 60 or over' },
@@ -822,8 +834,7 @@ const QDEF = {
     defs: [
       ['Elder abuse', 'A single or repeated act, or lack of appropriate action, that occurs in a relationship with an older person where there is an expectation of trust, and that causes harm or distress to the older person. Older person: Aboriginal people aged 55 or over and non-Aboriginal people aged 60 or over.'],
       ['Honour based violence', "Practices used to control behaviour within families to protect perceived cultural and religious beliefs or 'honour', including honour killings, forced marriage, female genital mutilation, dowry abuse, and long-term physical, emotional and sexual abuse."],
-      ['Declared SFVO', 'A serial family violence offender declaration made by a court on conviction (Sentencing Act 1995 s 124E). It stays in force indefinitely.'],
-      ['Child exposure (s 6A)', 'A child sees or hears the violence or otherwise experiences its effects, for example overhearing threats, comforting or helping the person assaulted, cleaning up after property damage, or being present when police or ambulance attend.']
+      ['Declared SFVO', 'A serial family violence offender declaration made by a court on conviction (Sentencing Act 1995 s 124E). It stays in force indefinitely.']
     ],
     after: (s, v) => {
       if (v === 'none') { if (s.ftr.none) FTR_KEYS.forEach(k => { s.ftr[k] = false; }); }
@@ -898,6 +909,7 @@ function buildQ(id) {
     return wrap;
   }
   wrap.append(buildOpts(id, d));
+  if (d.s6a) wrap.append(el('details', { class: 'defs s6a' }, el('summary', {}, 'How a child is exposed to family violence (s 6A ROA)'), el('div', { class: 'stat' }, d.s6a.map(t => el('p', { class: /^\([a-e]\)/.test(t) ? 'sub' : '' }, t)))));
   if (d.defs) wrap.append(el('details', { class: 'defs' }, el('summary', {}, 'Definitions'), el('dl', {}, d.defs.flatMap(([t, x]) => [el('dt', {}, t), el('dd', {}, x)]))));
   if (d.more) {
     const md = QDEF[d.more];

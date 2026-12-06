@@ -1,5 +1,5 @@
 /* FV Pathway & Narrative Generator: offline cache for the app files only. No job data is stored. */
-const CACHE = 'fv-pathway-v2';
+const CACHE = 'fv-pathway-v3';
 const FONTS = 'fv-fonts';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
