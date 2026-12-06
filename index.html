@@ -46,6 +46,9 @@
   --warn-soft: #FAF0D4;
   --out: #B3362E;
   --out-soft: #F8E2DF;
+  --tip: #B3261E;
+  --tip-soft: #FDECEA;
+  --tip-hover: #F9D9D5;
   --scrim: rgba(12, 20, 28, .45);
   --shadow: 0 1px 2px rgba(21, 32, 43, .06), 0 6px 20px rgba(21, 32, 43, .08);
   --f-body: "Atkinson Hyperlegible", "Segoe UI", Roboto, Arial, sans-serif;
@@ -61,6 +64,7 @@
     --dec: #3A3212; --dec-line: #E2C04F;
     --ip: #F07C7C; --nip: #6CB2E6; --com: #A3ACB5; --ov: #E3B04B;
     --ok: #6CCB94; --ok-soft: #16301F; --warn: #E5B94D; --warn-soft: #33290F; --out: #F28B81; --out-soft: #3A1E1C;
+    --tip: #F28B81; --tip-soft: #2E1A19; --tip-hover: #3F2220;
     --scrim: rgba(0, 0, 0, .6);
     --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
     color-scheme: dark;
@@ -74,6 +78,7 @@
   --dec: #3A3212; --dec-line: #E2C04F;
   --ip: #F07C7C; --nip: #6CB2E6; --com: #A3ACB5; --ov: #E3B04B;
   --ok: #6CCB94; --ok-soft: #16301F; --warn: #E5B94D; --warn-soft: #33290F; --out: #F28B81; --out-soft: #3A1E1C;
+    --tip: #F28B81; --tip-soft: #2E1A19; --tip-hover: #3F2220;
   --scrim: rgba(0, 0, 0, .6);
   --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
   color-scheme: dark;
@@ -147,10 +152,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .oref { flex: none; font: 400 11.5px/1.6 var(--f-mono); color: var(--ink-3); white-space: nowrap; }
 @media (max-width: 520px) { .opt { flex-wrap: wrap; } .oref { flex-basis: 100%; padding-left: 30px; } }
 
-details.more { margin: 10px 0 0 24px; }
-@media (max-width: 520px) { details.more { margin-left: 0; } }
-details.more summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--ink-2); padding: 4px 0; }
-details.more .opts { margin-left: 0; }
 
 .step { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: var(--ink-2); font-size: 15px; }
 .step .mark { margin-top: 0; }
@@ -377,12 +378,20 @@ details.fold[open] > summary { border-bottom: 1px solid var(--line); }
 @media (max-width: 520px) { details.fold > summary { flex-wrap: wrap; } .fold-s { flex-basis: 100%; text-align: left; white-space: normal; } details.fold > summary::after { position: absolute; right: 18px; } details.fold { position: relative; } }
 .fold-body { background: var(--surface); }
 .po details.fold { margin: 6px 16px 16px; border: 1px solid var(--line); border-radius: 8px; }
-.defs { margin: 10px 0 0 24px; }
-.defs summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--ink-2); padding: 4px 0; }
-.defs dl { margin: 6px 0 0; display: grid; gap: 6px; font-size: 13.5px; color: var(--ink-2); max-width: 70ch; }
+/* Optional extras and definitions: red tabs so officers see they can be opened */
+details.more, details.defs { margin: 14px 0 0 24px; }
+details.defs + details.defs { margin-top: 8px; }
+@media (max-width: 520px) { details.more, details.defs { margin-left: 0; } }
+details.more > summary, details.defs > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 14px; border: 1.5px solid var(--tip); border-radius: 8px; background: var(--tip-soft); color: var(--tip); font-size: 15px; font-weight: 700; line-height: 1.3; cursor: pointer; }
+details.more > summary::-webkit-details-marker, details.defs > summary::-webkit-details-marker { display: none; }
+details.more > summary::after, details.defs > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -3px 4px 0 auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; }
+details.more[open] > summary::after, details.defs[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
+details.more > summary:hover, details.defs > summary:hover { background: var(--tip-hover); }
+details.more[open] > summary, details.defs[open] > summary { border-radius: 8px 8px 0 0; }
+details.more[open] > :not(summary), details.defs[open] > :not(summary) { margin: 0; max-width: none; padding: 12px; border: 1.5px solid var(--tip); border-top: 0; border-radius: 0 0 8px 8px; background: var(--surface); }
+.defs dl { display: grid; gap: 6px; font-size: 13.5px; color: var(--ink-2); }
 .defs dt { font-weight: 700; color: var(--ink); }
 .defs dd { margin: 0 0 4px; }
-@media (max-width: 520px) { .defs { margin-left: 0; } }
 .off-wd summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--ink-2); }
 .off-wd .off-w { margin-top: 6px; }
 .chk-more > summary { cursor: pointer; list-style: none; padding: 4px 18px 14px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
