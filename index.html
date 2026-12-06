@@ -1,0 +1,2213 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Family violence attendance pathway (FVIR, IR or CAD write-off) and narrative generator. Proof of concept.">
+<meta name="theme-color" content="#2F4B6E" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E141A" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FV Pathway">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>FV Pathway &amp; Narrative Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: field form. The pathway walk-through sits in the workflow's own swimlanes on the left; a sticky outcome sheet sits on the right; phones get an outcome bar at the bottom. */
+:root {
+  --bg: #EDF1F4;
+  --surface: #FFFFFF;
+  --surface-2: #F5F7F9;
+  --line: #D2DAE1;
+  --line-2: #BCC7D1;
+  --ink: #15202B;
+  --ink-2: #465462;
+  --ink-3: #6A7886;
+  --lane: #2F4B6E;
+  --lane-ink: #FFFFFF;
+  --navy: #2F4B6E;
+  --navy-ink: #FFFFFF;
+  --navy-soft: #E4EBF3;
+  --dec: #FFF3C4;
+  --dec-line: #B58900;
+  --ip: #C73E3E;
+  --nip: #2479B8;
+  --com: #5E666E;
+  --ov: #B7791F;
+  --ok: #2C7A4B;
+  --ok-soft: #E0F0E6;
+  --warn: #8A5E00;
+  --warn-soft: #FAF0D4;
+  --out: #B3362E;
+  --out-soft: #F8E2DF;
+  --scrim: rgba(12, 20, 28, .45);
+  --shadow: 0 1px 2px rgba(21, 32, 43, .06), 0 6px 20px rgba(21, 32, 43, .08);
+  --f-body: "Atkinson Hyperlegible", "Segoe UI", Roboto, Arial, sans-serif;
+  --f-disp: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E141A; --surface: #161E27; --surface-2: #1B2530; --line: #2A3743; --line-2: #3A4956;
+    --ink: #E5EBF1; --ink-2: #AAB6C2; --ink-3: #8593A0;
+    --lane: #26384F; --lane-ink: #E5EBF1;
+    --navy: #8DB0DA; --navy-ink: #0E141A; --navy-soft: #1D2B3C;
+    --dec: #3A3212; --dec-line: #E2C04F;
+    --ip: #F07C7C; --nip: #6CB2E6; --com: #A3ACB5; --ov: #E3B04B;
+    --ok: #6CCB94; --ok-soft: #16301F; --warn: #E5B94D; --warn-soft: #33290F; --out: #F28B81; --out-soft: #3A1E1C;
+    --scrim: rgba(0, 0, 0, .6);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E141A; --surface: #161E27; --surface-2: #1B2530; --line: #2A3743; --line-2: #3A4956;
+  --ink: #E5EBF1; --ink-2: #AAB6C2; --ink-3: #8593A0;
+  --lane: #26384F; --lane-ink: #E5EBF1;
+  --navy: #8DB0DA; --navy-ink: #0E141A; --navy-soft: #1D2B3C;
+  --dec: #3A3212; --dec-line: #E2C04F;
+  --ip: #F07C7C; --nip: #6CB2E6; --com: #A3ACB5; --ov: #E3B04B;
+  --ok: #6CCB94; --ok-soft: #16301F; --warn: #E5B94D; --warn-soft: #33290F; --out: #F28B81; --out-soft: #3A1E1C;
+  --scrim: rgba(0, 0, 0, .6);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--f-body); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--nip); outline-offset: 2px; }
+
+/* Header */
+.top { background: var(--surface); border-bottom: 1px solid var(--line); padding-inline: 16px; padding-block: 16px; }
+.top-in { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-mark { width: 18px; height: 18px; flex: none; transform: rotate(45deg); background: var(--dec); border: 2px solid var(--dec-line); border-radius: 2px; }
+.brand h1 { margin: 0; font: 600 28px/1 var(--f-disp); letter-spacing: .01em; text-wrap: balance; }
+.brand p { margin: 4px 0 0; font: 400 12px/1.4 var(--f-mono); color: var(--ink-3); letter-spacing: .02em; }
+.top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 7px; background: var(--surface); font-size: 14px; font-weight: 700; }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--navy); border-color: var(--navy); color: var(--navy-ink); }
+.btn.primary:hover { filter: brightness(1.08); background: var(--navy); }
+.btn svg { width: 16px; height: 16px; }
+
+/* Page grid */
+.wrap { max-width: 820px; margin: 0 auto; padding-inline: 16px; padding-block: 20px 64px; }
+.qcol { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+.banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 14px; border: 1px dashed var(--dec-line); background: var(--dec); border-radius: 8px; font-size: 14px; }
+.banner b { font-weight: 700; }
+
+/* Swimlanes */
+.lane { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.lane-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--lane); color: var(--lane-ink); padding: 9px 16px; font: 600 14px/1.2 var(--f-disp); letter-spacing: .1em; text-transform: uppercase; }
+.lane-head small { font: 400 11px var(--f-mono); letter-spacing: .04em; text-transform: none; opacity: .8; }
+.lane-body > :not([hidden]) ~ :not([hidden]) { border-top: 1px solid var(--line); }
+.grp:empty { display: none; }
+
+.q { padding: 16px; }
+.q-head { display: flex; align-items: flex-start; gap: 12px; }
+.mark { flex: none; width: 12px; height: 12px; margin-top: 6px; }
+.mark.dec { transform: rotate(45deg); background: var(--dec); border: 1.5px solid var(--dec-line); border-radius: 1px; width: 11px; height: 11px; margin: 7px 1px 0 2px; }
+.mark.proc { width: 14px; height: 8px; margin-top: 8px; border-radius: 1px; background: var(--line-2); }
+.mark.end { border: 1.5px solid var(--ink-3); border-radius: 6px; background: var(--surface-2); width: 16px; }
+.q-title { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; text-wrap: balance; }
+.ref { flex: none; font: 500 12px/1.6 var(--f-mono); color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; white-space: nowrap; }
+.q-hint { margin: 6px 0 0 24px; color: var(--ink-3); font-size: 14px; max-width: 62ch; }
+.opts { display: grid; gap: 8px; margin: 12px 0 0 24px; }
+.opts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.opt-group { grid-column: 1 / -1; margin: 8px 0 0; font: 600 12px/1.3 var(--f-disp); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.opt-group:first-child { margin-top: 0; }
+@media (max-width: 640px) { .opts.rel { grid-template-columns: minmax(0, 1fr); } }
+.chk-list { display: grid; gap: 10px; }
+.chk-list .chk-line { font-weight: 400; }
+@media (max-width: 520px) { .opts, .q-hint { margin-left: 0; } }
+
+.opt { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; min-width: 0; }
+.opt:hover { border-color: var(--line-2); background: var(--surface-2); }
+.opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.box { flex: none; width: 20px; height: 20px; margin-top: 1px; display: grid; place-items: center; border: 1.5px solid var(--ink-3); border-radius: 4px; background: var(--surface); color: var(--navy-ink); }
+.box svg { width: 14px; height: 14px; opacity: 0; }
+.opt input:checked + .box { background: var(--navy); border-color: var(--navy); }
+.opt input:checked + .box svg { opacity: 1; }
+.opt input:focus-visible + .box { outline: 2px solid var(--nip); outline-offset: 2px; }
+.opt.on { border-color: var(--navy); background: var(--navy-soft); }
+.opt-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.opt-l { font-size: 15px; line-height: 1.35; }
+.opt-h { font-size: 13px; color: var(--ink-3); line-height: 1.4; }
+.oref { flex: none; font: 400 11.5px/1.6 var(--f-mono); color: var(--ink-3); white-space: nowrap; }
+@media (max-width: 520px) { .opt { flex-wrap: wrap; } .oref { flex-basis: 100%; padding-left: 30px; } }
+
+details.more { margin: 10px 0 0 24px; }
+@media (max-width: 520px) { details.more { margin-left: 0; } }
+details.more summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--ink-2); padding: 4px 0; }
+details.more .opts { margin-left: 0; }
+
+.step { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: var(--ink-2); font-size: 15px; }
+.step .mark { margin-top: 0; }
+.step .ref { margin-left: auto; }
+.step.tone-ip { box-shadow: inset 3px 0 0 var(--ip); }
+.step.tone-nip { box-shadow: inset 3px 0 0 var(--nip); }
+.auto-ans { margin-left: auto; font: 500 12px/1.6 var(--f-mono); padding: 0 8px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); white-space: nowrap; }
+.note { padding: 14px 16px; font-size: 14px; color: var(--ink-2); background: var(--surface-2); }
+.note b { color: var(--ink); }
+
+/* Police order block */
+.po { background: var(--surface); }
+.po-head { padding: 16px 16px 0; }
+.po-note { margin: 8px 0 0 24px; padding: 10px 12px; border-left: 3px solid var(--warn); background: var(--warn-soft); font-size: 14px; color: var(--ink); max-width: 66ch; }
+@media (max-width: 520px) { .po-note { margin-left: 0; } }
+.po-sub { padding: 14px 16px 0; }
+.po-sub-h { margin: 0 0 0 24px; font: 600 13px/1.3 var(--f-disp); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+@media (max-width: 520px) { .po-sub-h { margin-left: 0; } }
+.po .q { padding-top: 10px; }
+.po > .q:last-child, .po .po-end { padding-bottom: 16px; }
+.test { margin: 14px 16px 4px 40px; padding: 12px 14px; border-radius: 8px; font-size: 14.5px; display: flex; gap: 10px; align-items: flex-start; }
+@media (max-width: 520px) { .test { margin-left: 16px; } }
+.test b { font-weight: 700; }
+.test.ok { background: var(--ok-soft); color: var(--ink); border: 1px solid var(--ok); }
+.test.bad { background: var(--out-soft); color: var(--ink); border: 1px solid var(--out); }
+.test.pend { background: var(--surface-2); border: 1px dashed var(--line-2); }
+.pill { flex: none; font: 500 11px/1.7 var(--f-mono); letter-spacing: .04em; text-transform: uppercase; padding: 0 7px; border-radius: 999px; white-space: nowrap; }
+.pill.ok { background: var(--ok); color: var(--surface); }
+.pill.out { background: var(--out); color: var(--surface); }
+.pill.warn { background: var(--warn); color: var(--surface); }
+.pill.apply { background: var(--navy-soft); color: var(--ink); border: 1px solid var(--line-2); }
+
+/* Outcome sheet */
+.out { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+.out-top { padding: 18px 18px 16px; }
+.eyebrow { display: flex; align-items: center; gap: 8px; font: 500 12px/1.4 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--com); flex: none; }
+.dot.ip { background: var(--ip); }
+.dot.nip { background: var(--nip); }
+.dot.pend { background: transparent; border: 2px dashed var(--ink-3); }
+.out-title { margin: 8px 0 0; font: 600 30px/1.05 var(--f-disp); letter-spacing: .005em; text-wrap: balance; }
+.status { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--nip); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; font-size: 14px; }
+.out-sub { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
+.basis-h { margin: 14px 0 6px; font: 600 12px/1.3 var(--f-disp); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.basis { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.basis li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 8px; font-size: 15px; line-height: 1.4; }
+.basis li::before { content: ""; width: 8px; height: 8px; margin-top: 7px; border-radius: 1px; background: var(--line-2); }
+.step.is-outcome { color: var(--ink); font-weight: 700; }
+.oc-chip { margin-left: auto; font: 500 11px/1.7 var(--f-mono); letter-spacing: .04em; text-transform: uppercase; padding: 0 7px; border-radius: 999px; background: var(--navy); color: var(--navy-ink); white-space: nowrap; }
+.route li.oc .rt { font-weight: 700; color: var(--ink); }
+.sec-h { margin: 0; padding: 14px 18px 8px; border-top: 1px solid var(--line); font: 600 13px/1.3 var(--f-disp); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); display: flex; justify-content: space-between; gap: 8px; }
+.sec-h span { font: 400 12px var(--f-mono); letter-spacing: 0; text-transform: none; }
+.flags { list-style: none; margin: 0; padding: 0 18px 14px; display: grid; gap: 10px; }
+.flags li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 14px; line-height: 1.45; }
+.flags .pill { justify-self: start; margin-top: 1px; }
+.flags .fref { display: block; font: 400 11.5px var(--f-mono); color: var(--ink-3); margin-top: 2px; }
+.flags .empty { grid-template-columns: 1fr; color: var(--ink-3); }
+
+.route { list-style: none; margin: 0; padding: 4px 18px 16px; }
+.route li { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; padding-bottom: 10px; }
+.route li::before { content: ""; position: absolute; left: 9px; top: 14px; bottom: -2px; width: 2px; background: var(--rail, var(--com)); opacity: .55; }
+.route li:last-child::before { display: none; }
+.route .rm { width: 12px; height: 12px; margin: 5px 0 0 4px; border: 2px solid var(--rail, var(--com)); background: var(--surface); border-radius: 2px; }
+.route .rm.d { transform: rotate(45deg); width: 11px; height: 11px; margin-left: 4.5px; background: var(--dec); border-color: var(--dec-line); }
+.route li.ip { --rail: var(--ip); }
+.route li.nip { --rail: var(--nip); }
+.route li.ov { --rail: var(--ov); }
+.route .rl { font: 400 11px/1.3 var(--f-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.route .rt { font-size: 14px; line-height: 1.35; }
+.route .ra { display: inline-block; margin-left: 6px; font: 500 11.5px/1.6 var(--f-mono); padding: 0 6px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); }
+.route li.pending .rt { color: var(--ink-3); }
+.route li.pending .ra { border-style: dashed; color: var(--ink-3); }
+.out-foot { padding: 14px 18px 18px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px; }
+
+
+.sec-h.first { border-top: 0; }
+.out.final { border: 2px solid var(--navy); }
+.rt-det { border-top: 1px solid var(--line); }
+.rt-det summary { padding: 12px 18px; cursor: pointer; font: 600 13px/1.3 var(--f-disp); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.out-hint { font-size: 14px; color: var(--ink-3); align-self: center; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.sm { min-height: 32px; padding: 0 10px; font-size: 13px; }
+
+/* Template workflow */
+.tpl { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 16px; background: var(--scrim); }
+.tpl-card { width: 100%; max-width: 760px; height: calc(100% - 8px); max-height: 900px; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+@media (max-width: 600px) { .tpl { padding: 0; } .tpl-card { height: 100%; max-height: none; border-radius: 0; border: 0; padding-top: env(safe-area-inset-top, 0px); } }
+.tpl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
+.tpl-head h2 { margin: 4px 0 0; font: 600 26px/1.1 var(--f-disp); text-wrap: balance; }
+.tpl-steps { display: flex; gap: 6px; padding: 10px 18px; overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--surface-2); scrollbar-width: thin; }
+.tpl-step { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 0 12px 0 6px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.tpl-step b { font: 500 11px/1 var(--f-mono); width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); }
+.tpl-step[aria-current="step"] { border-color: var(--navy); background: var(--navy-soft); color: var(--ink); }
+.tpl-step[aria-current="step"] b { background: var(--navy); color: var(--navy-ink); border-color: var(--navy); }
+.tpl-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px; display: grid; gap: 14px; align-content: start; }
+.tpl-body h3 { margin: 0; font: 600 20px/1.2 var(--f-disp); }
+.tpl-foot { display: flex; gap: 8px; align-items: center; padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+.tpl-foot .grow { flex: 1; }
+.fld { display: grid; gap: 5px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.fld .l { font-weight: 700; font-size: 14px; padding: 0; }
+.fld .h { font-size: 13px; color: var(--ink-3); }
+.fld .req { color: var(--out); }
+.fld input, .fld select, .fld textarea { width: 100%; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 7px; padding: 9px 10px; min-height: 42px; }
+.fld textarea { resize: vertical; line-height: 1.5; }
+.fld input:focus, .fld select:focus, .fld textarea:focus { outline: 2px solid var(--nip); outline-offset: 1px; border-color: var(--nip); }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 520px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.person { border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 12px; background: var(--surface-2); }
+.person-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 600 15px/1.2 var(--f-disp); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.yn { display: flex; gap: 8px; flex-wrap: wrap; }
+.yn label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 7px; cursor: pointer; background: var(--surface); font-size: 15px; }
+.yn input { accent-color: var(--navy); width: 18px; height: 18px; margin: 0; }
+.yn label.on { border-color: var(--navy); background: var(--navy-soft); }
+.ro { border: 1px dashed var(--line-2); border-radius: 8px; padding: 10px 12px; font-size: 14px; color: var(--ink-2); background: var(--surface-2); }
+.ro b { color: var(--ink); }
+.ro ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--ink-3); }
+.chip-n { font: 500 12px/1.7 var(--f-mono); padding: 0 8px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); }
+.miss { display: flex; flex-wrap: wrap; gap: 6px; }
+.tpl-out { min-height: 360px; font: 400 13.5px/1.55 var(--f-mono) !important; }
+
+.q-text { display: block; width: calc(100% - 24px); margin: 12px 0 0 24px; min-height: 80px; resize: vertical; font: inherit; font-size: 15px; line-height: 1.5; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 10px 12px; }
+.q-text:focus { outline: 2px solid var(--nip); outline-offset: 1px; border-color: var(--nip); }
+@media (max-width: 520px) { .q-text { width: 100%; margin-left: 0; } }
+
+/* Nested sub-questions (expand under a parent tick) */
+.q.sub { background: var(--surface-2); padding-left: 40px; box-shadow: inset 3px 0 0 var(--line-2); }
+@media (max-width: 520px) { .q.sub { padding-left: 24px; } }
+
+/* Firearms table */
+.fa-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.fa-t { width: 100%; border-collapse: collapse; font-size: 14px; }
+.fa-t th, .fa-t td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: center; }
+.fa-t thead th { font: 600 12px/1.3 var(--f-disp); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); background: var(--surface-2); }
+.fa-t tbody th { text-align: left; font-weight: 700; }
+.fa-t tbody th span { display: block; font-weight: 400; font-size: 12px; color: var(--ink-3); }
+.fa-t tr:last-child th, .fa-t tr:last-child td { border-bottom: 0; }
+.fa-t input { width: 20px; height: 20px; accent-color: var(--navy); cursor: pointer; }
+.chk-line { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-weight: 700; font-size: 15px; }
+.chk-line input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--navy); }
+
+/* Officer override */
+.ov { border-top: 1px solid var(--line); padding: 14px 18px; display: grid; gap: 10px; }
+.ov-toggle { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-weight: 700; font-size: 15px; }
+.ov-toggle input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--ov); }
+.ov-body { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--ov); border-radius: 8px; background: var(--warn-soft); }
+.ov-body select, .ov-body textarea { width: 100%; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 7px; padding: 9px 10px; min-height: 42px; }
+.ov-body textarea { resize: vertical; line-height: 1.5; }
+.ov-body select:focus, .ov-body textarea:focus { outline: 2px solid var(--nip); outline-offset: 1px; border-color: var(--nip); }
+.ov-result { font-size: 14px; color: var(--ink); }
+.ov-result b { font-weight: 700; }
+
+/* Offence picker */
+.off-wrap { margin: 12px 0 0 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+@media (max-width: 520px) { .off-wrap { margin-left: 0; } }
+.off-add { display: flex; gap: 8px; flex-wrap: wrap; }
+.off-add select { flex: 1 1 240px; width: 100%; max-width: 100%; min-width: 0; min-height: 42px; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 7px; padding: 8px 10px; }
+.off-add select:focus { outline: 2px solid var(--nip); outline-offset: 1px; border-color: var(--nip); }
+.off-card { border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface-2); padding: 12px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+.off-h { display: flex; gap: 10px; align-items: flex-start; }
+.off-n { flex: none; font: 600 13px/22px var(--f-mono); width: 24px; height: 22px; text-align: center; border-radius: 4px; background: var(--navy); color: var(--navy-ink); }
+.off-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.off-t b { font-size: 16px; line-height: 1.3; }
+.off-ref { font: 500 12px/1.5 var(--f-mono); color: var(--ink-2); }
+.off-auto { font: 500 11px/1.7 var(--f-mono); text-transform: uppercase; letter-spacing: .04em; padding: 0 7px; border-radius: 999px; background: var(--dec); border: 1px solid var(--dec-line); color: var(--ink); white-space: nowrap; }
+.off-w { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); border-left: 3px solid var(--line-2); padding-left: 10px; }
+.off-sub { margin: 2px 0 0; font: 600 12px/1.3 var(--f-disp); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.off-card .opts { margin: 0; }
+.off-note { margin: 0; font-size: 13px; color: var(--ink-3); }
+.off-other { width: 100%; min-height: 42px; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 7px; padding: 8px 10px; }
+.off-other:focus { outline: 2px solid var(--nip); outline-offset: 1px; border-color: var(--nip); }
+.off-empty { font-size: 14px; color: var(--ink-3); }
+
+/* Police order restraints */
+.rlist { display: grid; gap: 8px; margin-top: 4px; }
+.rrow { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.rrow.on { border-color: var(--navy); background: var(--navy-soft); }
+.rrow > input[type="checkbox"] { width: 18px; height: 18px; margin: 4px 0 0; accent-color: var(--navy); cursor: pointer; }
+.rtext { font-size: 15px; line-height: 1.85; min-width: 0; }
+.rtext b { font: 500 12px/1 var(--f-mono); color: var(--ink-3); margin-right: 6px; }
+.rtext input.inl { display: inline-block; vertical-align: baseline; width: 8ch; max-width: 100%; min-height: 32px; padding: 2px 8px; font: inherit; font-size: 15px; line-height: 1.5; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 6px; }
+.rtext input.inl.addr { width: 30ch; }
+.rtext input.inl:focus { outline: 2px solid var(--nip); outline-offset: 1px; border-color: var(--nip); }
+.rrow textarea { width: 100%; min-height: 64px; resize: vertical; font: inherit; font-size: 15px; line-height: 1.5; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 7px; padding: 8px 10px; }
+.rrow textarea:focus { outline: 2px solid var(--nip); outline-offset: 1px; border-color: var(--nip); }
+
+/* Footer */
+.src { font-size: 13px; color: var(--ink-3); line-height: 1.5; padding: 4px 2px; max-width: 70ch; }
+.src { display: grid; gap: 8px; }
+.src p { margin: 0; }
+
+
+/* Copy sheet + toast */
+.sheet { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: var(--scrim); }
+.sheet-card { width: 100%; max-width: 620px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; box-shadow: var(--shadow); display: grid; gap: 12px; }
+.sheet-card h2 { margin: 0; font: 600 24px var(--f-disp); }
+.sheet-card p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.sheet-card textarea { width: 100%; min-height: 260px; resize: vertical; font: 400 13px/1.5 var(--f-mono); color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; background: var(--ink); color: var(--surface); padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 700; }
+
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+/* compact layout */
+.src { display: block; }
+.src > summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--ink-2); padding: 2px 0; }
+.src[open] > summary { margin-bottom: 8px; }
+.src .src-in { display: grid; gap: 8px; }
+.opts.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.opts.seg .opt { flex: 0 1 auto; padding: 9px 14px; align-items: center; }
+.opts.seg .oref { padding-left: 4px; }
+@media (max-width: 520px) { .opts.seg .opt { flex: 1 1 auto; } .opts.seg .oref { flex-basis: auto; padding-left: 4px; } }
+@media (max-width: 640px) { .opts.m1 { grid-template-columns: minmax(0, 1fr); } }
+.q-sel { display: block; width: calc(100% - 24px); max-width: 560px; margin: 10px 0 0 24px; min-height: 44px; font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 10px; }
+.q-sel:focus { outline: 2px solid var(--nip); outline-offset: 1px; border-color: var(--nip); }
+@media (max-width: 520px) { .q-sel { width: 100%; margin-left: 0; } }
+details.fold > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 0 auto; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: rotate(45deg); transition: transform .15s; }
+details.fold[open] > summary::after { transform: rotate(-135deg); }
+details.fold[open] > summary { border-bottom: 1px solid var(--line); }
+.fold-t { font-size: 16px; font-weight: 700; line-height: 1.35; }
+.fold-s { flex: 1; min-width: 0; font: 500 12px/1.5 var(--f-mono); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+@media (max-width: 520px) { details.fold > summary { flex-wrap: wrap; } .fold-s { flex-basis: 100%; text-align: left; white-space: normal; } details.fold > summary::after { position: absolute; right: 18px; } details.fold { position: relative; } }
+.fold-body { background: var(--surface); }
+.po details.fold { margin: 6px 16px 16px; border: 1px solid var(--line); border-radius: 8px; }
+.defs { margin: 10px 0 0 24px; }
+.defs summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--ink-2); padding: 4px 0; }
+.defs dl { margin: 6px 0 0; display: grid; gap: 6px; font-size: 13.5px; color: var(--ink-2); max-width: 70ch; }
+.defs dt { font-weight: 700; color: var(--ink); }
+.defs dd { margin: 0 0 4px; }
+@media (max-width: 520px) { .defs { margin-left: 0; } }
+.off-wd summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.off-wd .off-w { margin-top: 6px; }
+.chk-more > summary { cursor: pointer; list-style: none; padding: 4px 18px 14px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.chk-more > summary::-webkit-details-marker { display: none; }
+.chk-more > summary::before { content: "+ "; }
+.chk-more[open] > summary::before { content: "\2212  "; }
+.fvi .l { display: block; }
+.fvi-sec { display: block; font: 600 12px/1.3 var(--f-disp); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
+.fvi-det { width: 100%; margin: -4px 0 4px 28px; width: calc(100% - 28px); min-height: 56px; resize: vertical; font: inherit; font-size: 15px; line-height: 1.5; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 7px; padding: 8px 10px; }
+.fvi-det:focus { outline: 2px solid var(--nip); outline-offset: 1px; border-color: var(--nip); }
+.tpl, .tpl-card { overflow: hidden; }
+.tpl-body { overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; }
+.tpl-body > * { min-width: 0; max-width: 100%; }
+.fa-wrap { touch-action: pan-x pan-y; }
+.tpl-body h3:focus { outline: none; }
+.fvi-det { box-sizing: border-box; }
+.fld .fvi-det { width: calc(100% - 28px); margin: -4px 0 4px 28px; }
+.fld input, .fld select, .fld textarea, .rrow textarea, .fvi-det { box-sizing: border-box; max-width: 100%; }
+input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; min-width: 0; display: block; }
+input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+body { overflow-x: hidden; padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.fa-h { margin: 6px 0 0; font: 600 13px/1.3 var(--f-disp); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding-top: 12px; border-top: 1px solid var(--line); }
+.fa-sub { display: grid; gap: 8px; margin: 0 0 4px 28px; padding-left: 10px; border-left: 2px solid var(--line-2); }
+.fld input[pattern]:invalid { border-color: var(--out); }
+.ex-sel { width: 190px; max-width: 100%; min-width: 0; padding-right: 8px; cursor: pointer; text-overflow: ellipsis; }
+.ex-pill { display: inline-block; margin-left: 4px; }
+/* no zoom on focus (iOS zooms into fields set below 16px) */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (pointer: coarse) { input, select, textarea, .tpl-out, .sheet-card textarea { font-size: 16px !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>FV Pathway &amp; Narrative Generator</h1>
+        <p>Attendance at scene to CAD write-off or FVIR / IR</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <select class="btn ex-sel" id="exSel" aria-label="Load an example scenario"><option value="">Load example…</option></select>
+      <button class="btn" id="btnReset" type="button">Start new job</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="qcol" id="qcol" aria-label="Pathway">
+    <div class="banner" id="exBanner" hidden>
+      <span id="exText"><b>Example scenario loaded.</b> Sample selections and sample template entries only, not a real job.</span>
+      <button class="btn" type="button" id="btnClearEx">Clear example</button>
+    </div>
+    <details class="src"><summary>About this application</summary><div class="src-in"><p>This application has been created with the WAPOL Family Violence reporting requirements (FVIR, IR or CAD) as its base.</p><p>This application was created as a proof of concept for what can be updated/amended in WAPOL's OneForce Core application, when officers attend to alleged Family Violence incidents.</p><p>The workflows have been designed to conform to relevant legislation and such legislative requirements; enabling officers to complete their attendance write-ups in an efficient, yet comprehensive manner.</p><p>The application has been designed to assist officers in their decision making and to reinforce an effective response to Family Violence Incidents, while reducing administrative and supervisor burdens.</p><p>Nothing you tick, type or generate within this application is sent or saved anywhere; all content clears when the application is closed or a new workflow is started.</p></div></details>
+    <div id="lanes"></div>
+    <section id="checks" aria-label="Act checks"></section>
+    <section id="outcome" aria-label="Recommended outcome"><div class="out final"><div id="ocTop" aria-live="polite"></div><div id="ocRoute"></div><div id="ovBox" class="ov"></div><div class="out-foot" id="ocFoot"></div></div></section>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h2 id="sheetTitle">Decision summary</h2>
+    <p>Copying was blocked here. The text is selected: copy it with your keyboard or long-press.</p>
+    <textarea id="sheetText" readonly></textarea>
+    <div><button class="btn primary" type="button" id="sheetClose">Close</button></div>
+  </div>
+</div>
+<div class="tpl" id="tpl" hidden>
+  <div class="tpl-card" role="dialog" aria-modal="true" aria-labelledby="tplTitle">
+    <header class="tpl-head">
+      <div><div class="eyebrow" id="tplEyebrow"></div><h2 id="tplTitle">Template</h2></div>
+      <button class="btn" type="button" id="tplClose">Close</button>
+    </header>
+    <nav class="tpl-steps" id="tplSteps" aria-label="Template steps"></nav>
+    <div class="tpl-body" id="tplBody"></div>
+    <footer class="tpl-foot">
+      <button class="btn" type="button" id="tplBack">Back</button>
+      <span class="grow"></span>
+      <button class="btn primary" type="button" id="tplNext">Next</button>
+    </footer>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+'use strict';
+
+/* block pinch zoom where the browser lets the page do so (touch-action and the viewport meta handle double-tap and focus zoom) */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const any = o => !!o && Object.values(o).some(Boolean);
+const count = o => (o ? Object.values(o).filter(Boolean).length : 0);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'html') n.innerHTML = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) { if (k == null || k === false) continue; n.append(k.nodeType ? k : document.createTextNode(k)); }
+  return n;
+}
+const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* ---------- state ---------- */
+const CHECK_KEYS = ['entryAct', 'fv', 'fvx', 'trig', 'entry', 'entryRpt', 'ftr', 'po30b'];
+function blank() {
+  const s = { ov: { on: false, to: '', why: '' }, incident: null, relCat: null, rel: null, entryMode: null, offence: null, offences: [], safety: null, act62C: null, elderAuto: false };
+  for (const k of CHECK_KEYS) s[k] = {};
+  return s;
+}
+let S = blank();
+
+/* ---------- relationship types (WAPOL FV reporting requirements: immediate and extended family) ---------- */
+const CAT = { imm: 'Immediate family', ext: 'Extended family', trust: 'Trust relationship, elder abuse' };
+const REL = {
+  partner: { cat: 'imm', label: 'Partner', hint: 'Spouse or de facto partner' },
+  expartner: { cat: 'imm', label: 'Ex-partner', hint: 'Former spouse or de facto partner' },
+  intimate: { cat: 'imm', label: 'Intimate relationship, current or previous', hint: 'Includes dating or romantic involvement, whether or not sexual' },
+  parent: { cat: 'imm', label: 'Parent and child under 18' },
+  guardian: { cat: 'imm', label: 'Guardian and child under 18' },
+  adultchild: { cat: 'ext', label: 'Parent and adult child (18 or over)' },
+  sibling: { cat: 'ext', label: 'Adult siblings' },
+  cousin: { cat: 'ext', label: 'Cousins' },
+  grand: { cat: 'ext', label: 'Grandparent and grandchild' },
+  aunt: { cat: 'ext', label: 'Aunt or uncle and niece or nephew' },
+  step: { cat: 'ext', label: 'Step-relatives or in-laws' },
+  spouseRel: { cat: 'ext', label: 'Relative of a spouse or de facto partner' },
+  exSpouseRel: { cat: 'ext', label: 'Relative of a former spouse or de facto partner' },
+  casual: { cat: 'ext', label: 'Casual or imagined relationship' },
+  housemate: { cat: 'ext', label: 'Other personal relationship, including flatmates or housemates' },
+  cultural: { cat: 'ext', label: 'Extended cultural relationship' },
+  otherExt: { cat: 'ext', label: 'Other family member, not immediate family' },
+  trust: { cat: 'trust', label: 'Older person and a person they trust, not family', hint: 'For example a carer. Applies to elder abuse only.' }
+};
+const cat = s => (s.rel && REL[s.rel] ? REL[s.rel].cat : null);
+const fam = s => cat(s) === 'imm' || cat(s) === 'ext';
+const inScope = s => !!cat(s);
+const isBreach = s => s.incident === 'fvro' || s.incident === 'po';
+const offYes = s => s.offence === 'yes';
+const FTR_KEYS = ['alert', 'elder', 'hbv', 'child', 'sfvo'];
+const ftrAny = s => FTR_KEYS.some(k => s.ftr[k]);
+const ftrDone = s => ftrAny(s) || !!s.ftr.none;
+const kidsExp = s => !!s.ftr.child;
+const s62Show = s => fam(s) && !isBreach(s);
+const poIssued = s => s62Show(s) && s.act62C === 'po';
+/* breach of police order is the only offence recorded */
+const bpoOnly = s => s.incident === 'po' && s.offences.length === 1 && !!s.offences[0].auto;
+/* Outcome per the WAPOL FV reporting requirements.
+   Immediate family: FVIR if an offence is alleged, an alert states an FVIR is required, elder abuse, honour based violence,
+   a child sees, hears or otherwise experiences the effects of the family violence, or a police order is issued; otherwise finalise in CAD.
+   Extended family: FVIR if an alert states an FVIR is required, elder abuse, honour based violence or child exposure;
+   otherwise an IR if an offence is alleged or a police order is issued; otherwise finalise in CAD.
+   Older person and a person they trust (not family): elder abuse requires an FVIR on every occasion.
+   Breach of police order only (OneForce Core FV Pathway): immediate family, FVIR (breach police order only); otherwise IR (non-FV). */
+function recOf(s) {
+  const c = cat(s);
+  if (!c) return null;
+  if (c === 'trust') return s.ftr.elder ? 'fvir' : null;
+  /* OneForce FV Pathway: breach of police order only gives an FV incident report for immediate family and an IR (non-FV) otherwise, whatever conditions apply */
+  if (bpoOnly(s)) return c === 'imm' ? 'fvir' : ftrDone(s) ? 'ir' : null;
+  if (ftrAny(s)) return 'fvir';
+  if (offYes(s)) return c === 'imm' ? 'fvir' : ftrDone(s) ? 'ir' : null;
+  if (s.offence === 'no' && ftrDone(s) && s.act62C) return s.act62C === 'po' ? (c === 'imm' ? 'fvir' : 'ir') : 'cad';
+  return null;
+}
+const P = s => recOf(s);
+const fvInd = s => any(s.fv) || any(s.fvx);
+const trig62A = s => any(s.trig) || offYes(s) || s.safety === 'yes';
+
+/* ---------- option data ---------- */
+const YN = [{ v: 'yes', label: 'Yes' }, { v: 'no', label: 'No' }];
+const ACT62C = [
+  { v: 'po', label: 'Police order issued', ref: 's 30A, 62C(b)' },
+  { v: 'tel', label: 'Telephone application to a magistrate', ref: 's 18(1)(a), 62C(a)' },
+  { v: 'fvro', label: "FVRO application on the person's behalf", ref: 's 24A(1)(b), 62C(a)' },
+  { v: 'reasons', label: 'Neither: written reasons recorded', ref: 's 62C(c)' }
+];
+const ACT_SHORT = { po: 'police order issued', tel: 'telephone application', fvro: 'FVRO application', reasons: 'reasons recorded for neither' };
+const ACT_REF = { po: 's 62C(b)', tel: 's 18(1)(a), 62C(a)', fvro: 's 24A(1)(b), 62C(a)', reasons: 's 62C(c)' };
+const PO_30B = [
+  { v: 'a', label: 'Need to protect the person from family violence', ref: 's 30B(a)' },
+  { v: 'b', label: 'Need to prevent behaviour that could reasonably make the person fear family violence', ref: 's 30B(b)' },
+  { v: 'c', label: "Children's wellbeing, including protection from exposure", ref: 's 30B(c)' },
+  { v: 'e', label: 'Accommodation needs of the people involved', ref: 's 30B(e)' },
+  { v: 'f', label: 'Hardship the order may cause', ref: 's 30B(f)' },
+  { v: 'g', label: 'Similar behaviour by anyone involved, towards this person or others', ref: 's 30B(g)' },
+  { v: 'h', label: 'Any other matter I consider relevant', ref: 's 30B(h)' }
+];
+
+
+/* ---------- offence catalogue (wording from the Restraining Orders Act 1997 and the Criminal Code) ---------- */
+const ACTN = { roa: 'Restraining Orders Act 1997', cc: 'Criminal Code' };
+const ACTAB = { roa: 'ROA', cc: 'CC' };
+/* short reference for generated text: 's 62B(2)(c)' + 'ROA' -> 's62B(2)(c) ROA' */
+const sref = (ref, act) => String(ref).replace(/\bs\s+(?=\d)/g, 's') + (act ? ' ' + act : '');
+const AGG = {
+  S221: { head: 'Circumstances of aggravation (s 221)', note: 's 221(1A): (a) and (b) do not apply where the offender was a child and they are the only circumstances.', items: [
+    { k: '221a', ref: 's 221(1)(a)', short: 'Family relationship with the victim', label: 'the offender is in a family relationship with the victim of the offence' },
+    { k: '221b', ref: 's 221(1)(b)', short: 'Child present', label: 'a child was present when the offence was committed' },
+    { k: '221c', ref: 's 221(1)(c)', short: 'Breach of a Restraining Orders Act order', label: 'the conduct of the offender in committing the offence constituted a breach of an order, other than an order under Part 1C, made or registered under the Restraining Orders Act 1997 or to which that Act applies' },
+    { k: '221d', ref: 's 221(1)(d)', short: 'Victim 60 or over', label: 'the victim is of or over the age of 60 years' }
+  ] },
+  S319: { head: 'Further circumstances of aggravation (s 319(1))', items: [
+    { k: '319a1', short: 'Armed, or pretends to be', ref: 's 319(1)(a)(i)', label: 'at or immediately before or immediately after the commission of the offence, the offender is armed with any dangerous or offensive weapon or instrument or pretends to be so armed' },
+    { k: '319a2', short: 'In company', ref: 's 319(1)(a)(ii)', label: 'at or immediately before or immediately after the commission of the offence, the offender is in company with another person or persons' },
+    { k: '319a3', short: 'Does bodily harm', ref: 's 319(1)(a)(iii)', label: 'at or immediately before or immediately after the commission of the offence, the offender does bodily harm to any person' },
+    { k: '319a4', short: 'Seriously degrades or humiliates the victim', ref: 's 319(1)(a)(iv)', label: 'at or immediately before or immediately after the commission of the offence, the offender does an act which is likely seriously and substantially to degrade or humiliate the victim' },
+    { k: '319a5', short: 'Threatens to kill the victim', ref: 's 319(1)(a)(v)', label: 'at or immediately before or immediately after the commission of the offence, the offender threatens to kill the victim' },
+    { k: '319b', short: 'Victim 13 or over and under 16', ref: 's 319(1)(b)', label: 'the victim is of or over the age of 13 years and under the age of 16 years' }
+  ] },
+  S338D: { head: 'Further circumstances of aggravation (s 338D(1))', items: [
+    { k: '338Da', short: 'Armed, or pretends to be', ref: 's 338D(1)(a)', label: 'immediately before or during or immediately after the commission of the offence, the offender is armed with any dangerous or offensive weapon or instrument or pretends to be so armed' },
+    { k: '338Db', short: 'Breach of a bail condition', ref: 's 338D(1)(b)', label: 'the conduct of the offender in committing the offence constituted a breach of a condition on which bail has been granted to the offender' }
+  ] },
+  S400: { head: 'Circumstances of aggravation (s 400(1))', items: [
+    { k: '400a1', short: 'Armed, or pretends to be', ref: 's 400(1)(a)(i)', label: 'immediately before or during or immediately after the commission of the offence the offender is or pretends to be armed with a dangerous or offensive weapon or instrument' },
+    { k: '400a2', short: 'Has, or pretends to have, an explosive', ref: 's 400(1)(a)(ii)', label: 'immediately before or during or immediately after the commission of the offence the offender is or pretends to be in possession of an explosive substance' },
+    { k: '400a3', short: 'In company', ref: 's 400(1)(a)(iii)', label: 'immediately before or during or immediately after the commission of the offence the offender is in company with another person or other persons' },
+    { k: '400a4', short: 'Does bodily harm', ref: 's 400(1)(a)(iv)', label: 'immediately before or during or immediately after the commission of the offence the offender does bodily harm to any person' },
+    { k: '400a5', short: 'Threatens to kill or injure', ref: 's 400(1)(a)(v)', label: 'immediately before or during or immediately after the commission of the offence the offender threatens to kill or injure any person' },
+    { k: '400a6', short: 'Detains a person', ref: 's 400(1)(a)(vi)', label: 'immediately before or during or immediately after the commission of the offence the offender detains any person (within the meaning of section 332(1))' },
+    { k: '400b', short: 'Knew or ought to have known another person was in the place', ref: 's 400(1)(b)', label: 'immediately before the commission of the offence the offender knew or ought to have known that there was another person (other than a co-offender) in the place' }
+  ] },
+  ROA61: { head: 'Aggravating factors', items: [
+    { k: '61-4', short: 'Child exposed', ref: 's 61(4)', label: 'in committing the offence, a child with whom the offender is in a family relationship is exposed to family or personal violence' },
+    { k: '61A', short: 'Repeated breach (2 or more relevant convictions in 2 years)', ref: 's 61A', label: 'the offender has committed, and been convicted of, at least 2 relevant offences within the 2 years before conviction for this offence (penalty for repeated breach)' }
+  ] }
+};
+const OFF = [
+  { id: 'roa61_1', act: 'roa', sec: '61(1)', name: 'Breach of restraining order (FVRO)', words: 'A person who is bound by an FVRO and who breaches that order commits an offence.', agg: ['ROA61'] },
+  { id: 'roa61_2a', act: 'roa', sec: '61(2a)', name: 'Breach of police order', words: 'A person who is bound by a police order and who breaches that order commits an offence.', agg: ['ROA61'] },
+  { id: 'roa61_1A', act: 'roa', sec: '61(1A)', name: 'Breach of restraining order (VRO)', words: 'A person who is bound by a VRO and who breaches that order commits an offence.', agg: ['ROA61'] },
+  { id: 'roa62F', act: 'roa', sec: '62F', name: 'Not complying with an order to remain', variants: [
+      { v: '1A', sec: '62F(1A)', label: 'order under s 62F(1)(c)', words: 'A person who, without reasonable excuse, does not comply with an order under section 62F(1)(c) commits an offence.' },
+      { v: '3', sec: '62F(3)', label: 'order under s 62F(2)(a)', words: 'A person who, without reasonable excuse, does not comply with an order under section 62F(2)(a) commits an offence.' }] },
+  { id: 'cc313', act: 'cc', sec: '313(1)', name: 'Common assault', words: 'Any person who unlawfully assaults another is guilty of a simple offence.', agg: ['S221'] },
+  { id: 'cc317', act: 'cc', sec: '317(1)', name: 'Assault causing bodily harm', words: 'Any person who unlawfully assaults another and thereby does that other person bodily harm is guilty of a crime.', agg: ['S221'] },
+  { id: 'cc317A', act: 'cc', sec: '317A', name: 'Assault with intent', agg: ['S221'], variants: [
+      { v: 'a', sec: '317A(a)', label: 'with intent to commit or facilitate the commission of a crime', words: 'Any person who assaults another with intent to commit or facilitate the commission of a crime is guilty of a crime.' },
+      { v: 'b', sec: '317A(b)', label: 'with intent to do grievous bodily harm to any person', words: 'Any person who assaults another with intent to do grievous bodily harm to any person is guilty of a crime.' },
+      { v: 'c', sec: '317A(c)', label: 'with intent to resist or prevent the lawful arrest or detention of any person', words: 'Any person who assaults another with intent to resist or prevent the lawful arrest or detention of any person is guilty of a crime.' }] },
+  { id: 'cc297', act: 'cc', sec: '297(1)', name: 'Grievous bodily harm', words: 'Any person who unlawfully does grievous bodily harm to another is guilty of a crime.', agg: ['S221'] },
+  { id: 'cc298', act: 'cc', sec: '298', name: 'Suffocation and strangulation', words: 'A person commits a crime if the person unlawfully impedes another person’s normal breathing, blood circulation, or both, by manually, or by using any other aid, (a) blocking (completely or partially) another person’s nose, mouth, or both; or (b) applying pressure on, or to, another person’s neck.', agg: ['S221'] },
+  { id: 'cc301', act: 'cc', sec: '301', name: 'Wounding and similar acts', agg: ['S221'], variants: [
+      { v: '1', sec: '301(1)', label: 'unlawfully wounds another', words: 'Any person who unlawfully wounds another is guilty of a crime.' },
+      { v: '2', sec: '301(2)', label: 'poison or other noxious thing', words: 'Any person who unlawfully, and with intent to injure or annoy any person, causes any poison or other noxious thing to be administered to or taken by any person is guilty of a crime.' }] },
+  { id: 'cc304', act: 'cc', sec: '304', name: 'Act or omission causing bodily harm or danger', variants: [
+      { v: '1', sec: '304(1)', label: 'no intent to harm', words: 'If a person omits to do any act that it is the person’s duty to do, or unlawfully does any act, as a result of which bodily harm is caused to any person, or the life, health or safety of any person is or is likely to be endangered, the person is guilty of a crime.' },
+      { v: '2', sec: '304(2)', label: 'with an intent to harm', words: 'If a person, with an intent to harm, omits to do any act that it is the person’s duty to do, or does any act, as a result of which bodily harm is caused to any person, or the life, health or safety of any person is or is likely to be endangered, the person is guilty of a crime.' }] },
+  { id: 'cc300', act: 'cc', sec: '300(1)', name: 'Persistent family violence', words: 'A person commits a crime if the person persistently engages in family violence.', note: 'Designated family relationship only: married, de facto or intimate personal relationship (s 299(1)). Acts of family violence on 3 or more occasions, each on a different day, over a period not exceeding 10 years, against the same person (s 299(5)).' },
+  { id: 'cc338B', act: 'cc', sec: '338B(1)', name: 'Threats', words: 'Any person who makes a threat to unlawfully do anything mentioned in section 338(a), (b), (c), (d) or (e) is guilty of a crime.', agg: ['S221'], variants: [
+      { v: 'kill', sec: '338B(1)(a)', label: 'threat to kill a person' },
+      { v: 'other', sec: '338B(1)(b)', label: 'any other threat' }] },
+  { id: 'cc338A', act: 'cc', sec: '338A', name: 'Threat with intent to gain etc.', words: 'Any person who makes a threat with intent to (a) gain a benefit, pecuniary or otherwise, for any person; or (b) cause a detriment, pecuniary or otherwise, to any person; or (c) prevent or hinder the doing of an act by a person who is lawfully entitled to do that act; or (d) compel the doing of an act by a person who is lawfully entitled to abstain from doing that act, is guilty of a crime.', agg: ['S221'], variants: [
+      { v: 'kill', sec: '338A(e)', label: 'threat to kill a person' },
+      { v: 'other', sec: '338A(f)', label: 'any other threat' }] },
+  { id: 'cc338C', act: 'cc', sec: '338C', name: 'Statement or act creating false apprehension as to existence of threat or danger', agg: ['S221'], variants: [
+      { v: '1', sec: '338C(1)', label: 'false statement or information', words: 'Any person who makes a statement or conveys information which that person knows to be false and which expressly indicates, or may reasonably be construed as indicating (a) that a threat to unlawfully do anything mentioned in section 338(a), (b), (c), (d) or (e) has been made; or (b) that there has been, is, or is to be an intention, proposal, plan or conspiracy to unlawfully do anything mentioned in section 338(a), (b), (c), (d) or (e), is guilty of a crime.' },
+      { v: '2', sec: '338C(2)', label: 'act intended to create a false belief, suspicion or fear', words: 'Any person who (a) does any act with the intention of creating a belief, suspicion or fear that anything mentioned in section 338(a), (b), (c), (d) or (e) is being, or has been, unlawfully done or attempted; and (b) knows, at the time of doing that act, that the circumstance with respect to which the belief, suspicion or fear is intended to be created does not exist, is guilty of a crime.' }] },
+  { id: 'cc338E1', act: 'cc', sec: '338E(1)', name: 'Stalking', pick: 'with intent to intimidate', words: 'A person who pursues another person with intent to intimidate that person or a third person, is guilty of a crime.', agg: ['S221', 'S338D'] },
+  { id: 'cc338E2', act: 'cc', sec: '338E(2)', name: 'Stalking', pick: 'simple offence', words: 'A person who pursues another person in a manner that could reasonably be expected to intimidate, and that does in fact intimidate, that person or a third person is guilty of a simple offence.' },
+  { id: 'cc333', act: 'cc', sec: '333', name: 'Deprivation of liberty', words: 'A person commits a crime if the person unlawfully detains another person.', agg: ['S221'] },
+  { id: 'cc332', act: 'cc', sec: '332(2)', name: 'Kidnapping', words: 'Any person who detains another person with intent to (a) gain a benefit, pecuniary or otherwise, for any person; or (b) cause a detriment, pecuniary or otherwise, to any person; or (c) prevent or hinder the doing of an act by a person who is lawfully entitled to do that act; or (d) compel the doing of an act by a person who is lawfully entitled to abstain from doing that act, by a threat, or by a demand, or by a threat and a demand, is guilty of a crime.' },
+  { id: 'cc323', act: 'cc', sec: '323', name: 'Indecent assault', words: 'A person who unlawfully and indecently assaults another person is guilty of a crime.' },
+  { id: 'cc324', act: 'cc', sec: '324(1)', name: 'Aggravated indecent assault', words: 'A person who unlawfully and indecently assaults another person in circumstances of aggravation is guilty of a crime.', agg: ['S221', 'S319'], aggReq: true },
+  { id: 'cc325', act: 'cc', sec: '325(1)', name: 'Sexual penetration without consent', words: 'A person who sexually penetrates another person without the consent of that person is guilty of a crime.' },
+  { id: 'cc326', act: 'cc', sec: '326(1)', name: 'Aggravated sexual penetration without consent', words: 'A person who sexually penetrates another person without the consent of that person in circumstances of aggravation is guilty of a crime.', agg: ['S221', 'S319'], aggReq: true },
+  { id: 'cc221BD', act: 'cc', sec: '221BD(2)', name: 'Distribution of intimate image', words: 'A person commits a crime if (a) the person distributes an intimate image of another person (the depicted person); and (b) the depicted person does not consent to the distribution.' },
+  { id: 'cc444', act: 'cc', sec: '444(1)', name: 'Criminal damage', words: 'Any person who wilfully and unlawfully destroys or damages any property is guilty of a crime.', agg: ['S221'], note: 'Circumstances of aggravation have the meaning in s 221 (s 444(1A)) and raise the penalty where the property is not destroyed or damaged by fire.', variants: [
+      { v: 'b', sec: '444(1)(b)', label: 'not by fire' },
+      { v: 'a', sec: '444(1)(a)', label: 'by fire' }] },
+  { id: 'cc445', act: 'cc', sec: '445', name: 'Damaging property', words: 'A person who unlawfully destroys or damages the property of another person without that other person’s consent is guilty of an offence.' },
+  { id: 'cc401', act: 'cc', sec: '401', name: 'Burglary', agg: ['S400'], variants: [
+      { v: '1', sec: '401(1)', label: 'enters or is in the place with intent to commit an offence', words: 'A person who enters or is in the place of another person, without that other person’s consent, with intent to commit an offence in that place is guilty of a crime.' },
+      { v: '2', sec: '401(2)', label: 'commits an offence in the place', words: 'A person who commits an offence in the place of another person, when in that place without that other person’s consent, is guilty of a crime.' }] },
+  { id: 'cc70A', act: 'cc', sec: '70A(2)', name: 'Trespass', words: 'A person who, without lawful excuse, trespasses on a place commits an offence.' },
+  { id: 'cc74', act: 'cc', sec: '74', name: 'Threat toward dwelling', variants: [
+      { v: '1', sec: '74(1)', label: 'threatens to enter or damage a dwelling', words: 'Any person who, with intent to intimidate or annoy any person, threatens to enter or damage a dwelling is guilty of a crime.' },
+      { v: '2', sec: '74(2)', label: 'discharges loaded firearms or other breach of the peace', words: 'Any person who, with intent to alarm any person in a dwelling, discharges loaded firearms or commits any other breach of the peace is guilty of a crime.' }] }
+];
+const OFFX = Object.fromEntries(OFF.map(o => [o.id, o]));
+const BREACH_OFF = { fvro: 'roa61_1', po: 'roa61_2a' };
+let offUid = 0, offDirty = true;
+function newOffence(id, auto) {
+  const d = OFFX[id], agg = {};
+  if (d && d.agg && d.agg.includes('S221') && fam(S)) agg['221a'] = true;
+  return { uid: ++offUid, id, v: d && d.variants && d.variants.length === 1 ? d.variants[0].v : null, agg, text: '', auto: !!auto };
+}
+const aggItems = d => (d.agg || []).flatMap(g => AGG[g].items);
+const SMALL = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
+const titleCase = x => x.split(' ').map((w, i) => (i && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+/* Offence line: "Aggravated Common Assault (Criminal Code s 313(1))." Any Criminal Code circumstance of aggravation gives the prefix. */
+function offenceText(o) {
+  if (o.id === 'other') return (o.text.trim() || '[other offence]') + (/[.!?]$/.test(o.text.trim()) ? '' : '.');
+  const d = OFFX[o.id];
+  const vr = d.variants && o.v ? d.variants.find(x => x.v === o.v) : null;
+  const ag = aggItems(d).filter(a => o.agg[a.k]);
+  let name = titleCase(d.name);
+  if (d.act === 'cc' && ag.length && !/^aggravated/i.test(d.name)) name = 'Aggravated ' + name;
+  let tail = '';
+  if (vr) tail = (/with intent$/i.test(d.name) && /^with intent /i.test(vr.label)) ? vr.label.slice('with intent'.length) : ', ' + vr.label;
+  let txt = name + tail + ' (s' + (vr ? vr.sec : d.sec) + ' ' + ACTAB[d.act] + ')';
+  if (d.act === 'roa' && ag.length) txt += ', ' + ag.map(a => lc(a.short) + ' (' + sref(a.ref, 'ROA') + ')').join(', ');
+  return txt + '.';
+}
+function offenceIssues(s) {
+  const out = [];
+  s.offences.forEach((o, i) => {
+    const n = 'Offence ' + (i + 1);
+    if (o.id === 'other') { if (!o.text.trim()) out.push(n + ': enter the offence'); return; }
+    const d = OFFX[o.id];
+    if (d.variants && !o.v) out.push(n + ': select the form of ' + d.name.toLowerCase());
+    if (d.aggReq && !aggItems(d).some(a => o.agg[a.k])) out.push(n + ': ' + d.name.toLowerCase() + ' needs at least one circumstance of aggravation');
+  });
+  return out;
+}
+
+
+/* ---------- entry powers (Restraining Orders Act 1997 s 62B; Criminal Investigation Act 2006) ---------- */
+const ENTRY = [
+  { v: 'roa62B', ref: 'ROA s 62B(1)', label: 'Family violence suspected on the premises, now or before police arrived: enter without a warrant to investigate, check for imminent danger and give assistance', out: 's62B ROA (family violence suspected)' },
+  { v: 'cia30', ref: 'CIA s 30', label: 'Occupier’s informed consent (told of the powers, the reason, and that they can refuse)', out: 's30 CIA (occupier’s consent)' },
+  { v: 'cia35', ref: 'CIA s 35(1)', label: 'To prevent violence (or an act likely to cause violence or fear of violence), a breach of the peace, killing or serious injury, or serious and unlawful damage to property, reasonably suspected to be occurring or just about to occur', out: 's35 CIA (to prevent violence or damage)' },
+  { v: 'cia36', ref: 'CIA s 36', label: 'To attend to a person reasonably suspected to have died, or to be so ill or injured as to be likely to die or suffer permanent injury unless police enter', out: 's36 CIA (person dead, ill or injured)' },
+  { v: 'cia132', ref: 'CIA s 132(2)(a)', label: 'To arrest an arrestable person reasonably suspected to be in the place, and search it for that person', out: 's132 CIA (to arrest a person)' },
+  { v: 'cia133a', ref: 'CIA s 133(2)(a)', label: 'Person under arrest for a serious offence: the place where they were arrested or fled from, to search for relevant things or the victim', out: 's133(2) CIA (place of arrest)' },
+  { v: 'cia133b', ref: 'CIA s 133(3), (4)', label: 'Person under arrest for a serious offence: another place they occupy, control or manage (written senior officer approval required)', out: 's133(3) CIA (place the arrested person controls)' },
+  { v: 'cia40', ref: 'CIA s 40(2)', label: 'To establish a protected forensic area for a serious offence', out: 's40 CIA (protected forensic area)' },
+  { v: 'cia43', ref: 'CIA s 43', label: 'Search warrant', out: 's43 CIA (search warrant)' }
+];
+const anyEntry = s => ENTRY.some(e => s.entry[e.v]);
+const ciaEntry = s => ENTRY.some(e => e.v.startsWith('cia') && s.entry[e.v]);
+
+/* ---------- question + lane config ---------- */
+function relAfter(s) {
+  if (s.rel === 'trust') { if (!s.ftr.elder) { s.ftr.elder = true; s.elderAuto = true; } s.ftr.none = false; }
+  else if (s.elderAuto) { s.ftr.elder = false; s.elderAuto = false; }
+}
+const QDEF = {
+  incident: { kind: 'radio', node: 'proc', title: 'Incident type', cls: 'seg',
+    hint: 'A breach auto-selects its offence.',
+    opts: [
+      { v: 'fvro', label: 'Breach of FVRO', ref: 's 61(1)' },
+      { v: 'po', label: 'Breach of police order', ref: 's 61(2a)' },
+      { v: 'other', label: 'Other FV incident' }
+    ],
+    after: (s, v) => {
+      const had = s.offences.some(o => o.auto);
+      s.offences = s.offences.filter(o => !o.auto);
+      if (v === 'fvro' || v === 'po') { s.offence = 'yes'; s.offences.unshift(newOffence(BREACH_OFF[v], true)); }
+      else if (had) s.offence = null;
+      offDirty = true;
+    } },
+  relCat: { kind: 'radio', node: 'proc', title: 'Establish relationship type', ref: 'FV reporting · ROA s 4', cls: 'seg',
+    hint: 'A parent and an adult child are extended family.',
+    opts: [{ v: 'imm', label: 'Immediate family' }, { v: 'ext', label: 'Extended family' }, { v: 'trust', label: 'Elder abuse, not family' }],
+    after: (s, v) => {
+      if (v === 'trust') s.rel = 'trust';
+      else if (s.rel && REL[s.rel].cat !== v) s.rel = null;
+      relAfter(s);
+    } },
+  rel: { kind: 'select', node: 'proc', title: 'Relationship', sub: true, show: s => s.relCat === 'imm' || s.relCat === 'ext',
+    placeholder: 'Select the relationship…',
+    opts: s => Object.entries(REL).filter(([, r]) => r.cat === s.relCat).map(([v, r]) => ({ v, label: r.label + (r.hint ? ' (' + lc(r.hint) + ')' : '') })),
+    after: s => relAfter(s) },
+  fv: { kind: 'check', node: 'proc', title: 'Conduct reported or observed', ref: 's 5A', show: s => fam(s) && !isBreach(s),
+    hint: 'Tick all that apply. Several acts count together when, taken as a whole, they coerce, control or cause fear (s 5A(1A)).',
+    opts: [
+      { v: 'a', label: 'Violence, or a threat of violence, towards the family member', ref: 's 5A(1)(a)' },
+      { v: 'b', label: 'Behaviour that coerces or controls the family member, or causes them to be fearful', ref: 's 5A(1)(b)' }
+    ], more: 'fvx' },
+  fvx: { kind: 'check', title: 's 5A(2) examples observed (optional)',
+    opts: [
+      { v: 'assault', label: 'Assault', ref: '(a)' },
+      { v: 'sexual', label: 'Sexual assault or sexually abusive behaviour', ref: '(b)' },
+      { v: 'stalk', label: 'Stalking or cyber-stalking', ref: '(c)' },
+      { v: 'remarks', label: 'Repeated derogatory remarks', ref: '(d)' },
+      { v: 'property', label: 'Damaging or destroying their property', ref: '(e)' },
+      { v: 'animal', label: 'Killing or injuring their animal', ref: '(f)' },
+      { v: 'finance', label: 'Unreasonably denying financial autonomy or withholding needed financial support', ref: '(g), (h)' },
+      { v: 'dowry', label: 'Dowry-related coercion, threats or abuse', ref: '(ha)' },
+      { v: 'isolate', label: 'Preventing contact with family, friends or culture', ref: '(i)' },
+      { v: 'liberty', label: 'Kidnapping or depriving of liberty', ref: '(j)' },
+      { v: 'image', label: 'Distributing, or threatening to distribute, an intimate image', ref: '(k)' },
+      { v: 'child', label: 'Causing a child family member to be exposed', ref: '(l)' }
+    ] },
+  trig: { kind: 'check', node: 'proc', title: 'Investigation triggers', ref: 's 62A', show: s => fam(s) && !isBreach(s),
+    hint: 'Either trigger requires a police officer to investigate.',
+    opts: [
+      { v: 'offence', label: 'Suspected family violence that is a criminal offence', ref: 's 62A(a)' },
+      { v: 'safety', label: "Family violence that has put a person's safety at risk", ref: 's 62A(b)' }
+    ] },
+  entryAct: { kind: 'check', node: 'proc', title: 'Entry to premises', ref: 'ROA · CIA',
+    hint: 'Tick the Act police relied on to enter; its options open below. Leave blank if police did not enter.',
+    opts: [
+      { v: 'roa', label: 'Restraining Orders Act 1997: family violence suspected on the premises', ref: 's 62B' },
+      { v: 'cia', label: 'Criminal Investigation Act 2006 powers', ref: 'CIA' }
+    ],
+    after: (s, v) => {
+      if (v === 'roa') { s.entry.roa62B = !!s.entryAct.roa; if (!s.entryAct.roa) { s.entryMode = null; s.entryRpt = {}; } }
+      if (v === 'cia' && !s.entryAct.cia) ENTRY.forEach(e => { if (e.v.startsWith('cia')) s.entry[e.v] = false; });
+    } },
+  entry: { kind: 'check', node: 'proc', title: 'Criminal Investigation Act power(s) relied on', ref: 'CIA', sub: true, show: s => !!s.entryAct.cia,
+    hint: 'Tick each power used.',
+    opts: ENTRY.filter(e => e.v.startsWith('cia')).map(e => ({ v: e.v, label: e.label, ref: e.ref })) },
+  entryMode: { kind: 'radio', node: 'proc', title: 's 62B entry: approval', ref: 's 62B(1a), 62D', sub: true, show: s => !!s.entry.roa62B,
+    opts: [
+      { v: 'approved', label: 'Senior officer approval (sergeant or above, senior in rank, not involved in the entry)', ref: 's 62D' },
+      { v: 'urgent', label: 'Urgent entry; could not seek approval by remote communication', ref: 's 62B(1a)' }
+    ] },
+  entryRpt: { kind: 'check', node: 'proc', title: 'Report urgent entry', ref: 's 62B(1b)', sub: true, show: s => !!s.entry.roa62B && s.entryMode === 'urgent',
+    opts: [{ v: 'done', label: 'Reported to a senior officer why I entered and what happened' }] },
+  offence: { kind: 'radio', node: 'dec', title: 'Is an offence being recorded for this incident?', cls: 'seg', show: s => inScope(s) && !isBreach(s), opts: YN,
+    after: (s, v) => { if (v === 'no') { s.offences = []; offDirty = true; } } },
+  ftr: { kind: 'check', node: 'dec', title: 'FVIR triggers', ref: 'FV reporting', show: inScope, cls: 'two m1',
+    hint: 'Any one requires an FVIR.',
+    opts: [
+      { v: 'alert', label: 'An alert states an FVIR is required' },
+      { v: 'elder', label: 'Elder abuse', hint: 'Aboriginal 55 or over; non-Aboriginal 60 or over' },
+      { v: 'hbv', label: 'Honour based violence' },
+      { v: 'child', label: 'Child under 18 sees, hears or experiences the effects', ref: 's 6A' },
+      { v: 'sfvo', label: 'Declared SFVO warning', hint: 'Serial family violence offender' },
+      { v: 'none', label: 'None of these apply' }
+    ],
+    defs: [
+      ['Elder abuse', 'A single or repeated act, or lack of appropriate action, that occurs in a relationship with an older person where there is an expectation of trust, and that causes harm or distress to the older person. Older person: Aboriginal people aged 55 or over and non-Aboriginal people aged 60 or over.'],
+      ['Honour based violence', "Practices used to control behaviour within families to protect perceived cultural and religious beliefs or 'honour', including honour killings, forced marriage, female genital mutilation, dowry abuse, and long-term physical, emotional and sexual abuse."],
+      ['Declared SFVO', 'A serial family violence offender declaration made by a court on conviction (Sentencing Act 1995 s 124E). It stays in force indefinitely.'],
+      ['Child exposure (s 6A)', 'A child sees or hears the violence or otherwise experiences its effects, for example overhearing threats, comforting or helping the person assaulted, cleaning up after property damage, or being present when police or ambulance attend.']
+    ],
+    after: (s, v) => {
+      if (v === 'none') { if (s.ftr.none) FTR_KEYS.forEach(k => { s.ftr[k] = false; }); }
+      else if (s.ftr[v]) s.ftr.none = false;
+      if (v === 'elder') s.elderAuto = false;
+    } },
+  // safety and s 62C block
+  safety: { kind: 'radio', node: 'dec', title: 'Safety concerns held for the victim and/or children?', ref: 's 30A(1), 30B', cls: 'seg', show: s62Show,
+    hint: 'No safety concerns is the primary reason for not issuing a police order.', opts: YN },
+  po30b: { kind: 'check', node: 'proc', title: 'Matters considered', ref: 's 30B',
+    hint: 'Apply these to the decision and to the terms of any order. Paragraph (d) is deleted. Optional.', opts: PO_30B },
+  act62C: { kind: 'select', node: 'proc', title: 'Action taken', ref: 's 62C', show: s62Show, placeholder: 'Select the action…',
+    opts: () => ACT62C.map(o => ({ v: o.v, label: o.label + ' (' + o.ref + ')' })) }
+};
+
+const LANES = [
+  { id: 'front', name: 'Frontline Responders', rows: [
+    { t: 'step', text: 'Attend scene', node: 'end' },
+    { t: 'q', id: 'incident' },
+    { t: 'fold', id: 'entry', title: 'Entry to premises', sum: s => (anyEntry(s) ? ENTRY.filter(e => s.entry[e.v]).map(e => e.ref).join(', ') : 'Optional · none recorded'), rows: [
+      { t: 'q', id: 'entryAct' },
+      { t: 'q', id: 'entryMode' },
+      { t: 'q', id: 'entryRpt' },
+      { t: 'q', id: 'entry' }
+    ] },
+    { t: 'q', id: 'relCat' },
+    { t: 'q', id: 'rel' },
+    { t: 'group', show: inScope, rows: [
+      { t: 'fold', id: 'fvc', title: 'Conduct and investigation triggers', show: s => fam(s) && !isBreach(s), sum: s => { const a = [...QDEF.fv.opts.filter(x => s.fv[x.v]).map(x => x.ref), any(s.fvx) ? 's 5A(2) examples' : null, ...QDEF.trig.opts.filter(x => s.trig[x.v]).map(x => x.ref)].filter(Boolean); return a.length ? a.join(', ') : 's 5A, 62A · none ticked'; }, rows: [
+        { t: 'q', id: 'fv' },
+        { t: 'q', id: 'trig' }
+      ] },
+      { t: 'q', id: 'offence' },
+      { t: 'auto', show: isBreach, text: 'Is an offence being recorded for this incident?', ans: () => 'Yes', sub: 'Set by incident type' },
+      { t: 'offences' },
+      { t: 'q', id: 'ftr' },
+      { t: 'anchor', id: 'anchorA' },
+      { t: 'step', outcome: true, show: s => P(s) === 'cad', text: 'Finalise in CAD (CAD write-off)' },
+      { t: 'step', outcome: true, show: s => P(s) === 'fvir', text: 'Create FVIR', tone: () => 'ip' },
+      { t: 'step', outcome: true, show: s => P(s) === 'ir', text: 'Create IR', tone: () => 'nip' }
+    ] }
+  ] }
+];
+
+/* ---------- build DOM ---------- */
+const views = [];      // {el, show}
+const inputs = {};     // id -> [{input, v, wrap}]
+
+function buildQ(id) {
+  const d = QDEF[id];
+  const wrap = el('div', { class: 'q' + (d.sub ? ' sub' : ''), id: 'q-' + id });
+  const head = el('div', { class: 'q-head' },
+    el('span', { class: 'mark ' + (d.node || 'proc'), 'aria-hidden': 'true' }),
+    el('h3', { class: 'q-title', id: 'qt-' + id }, d.title),
+    d.ref ? el('span', { class: 'ref' }, d.ref) : null);
+  wrap.append(head);
+  if (d.hint) wrap.append(el('p', { class: 'q-hint' }, d.hint));
+  if (d.kind === 'select') {
+    const sel = el('select', { class: 'q-sel', id: id + '-input', 'aria-labelledby': 'qt-' + id });
+    sel.addEventListener('change', () => { S[id] = sel.value || null; if (d.after) d.after(S, sel.value); clearExampleFlag(); update(); });
+    inputs[id] = [{ input: sel, kind: 'select', d, key: '' }];
+    wrap.append(sel);
+    if (d.show) views.push({ el: wrap, show: d.show });
+    return wrap;
+  }
+  if (d.kind === 'text') {
+    const ta = el('textarea', { class: 'q-text', id: id + '-input', rows: '3', 'aria-labelledby': 'qt-' + id });
+    ta.addEventListener('input', () => { S[id] = ta.value; clearExampleFlag(); update(); });
+    inputs[id] = [{ input: ta, kind: 'text' }];
+    wrap.append(ta);
+    if (d.show) views.push({ el: wrap, show: d.show });
+    return wrap;
+  }
+  wrap.append(buildOpts(id, d));
+  if (d.defs) wrap.append(el('details', { class: 'defs' }, el('summary', {}, 'Definitions'), el('dl', {}, d.defs.flatMap(([t, x]) => [el('dt', {}, t), el('dd', {}, x)]))));
+  if (d.more) {
+    const md = QDEF[d.more];
+    const det = el('details', { class: 'more' }, el('summary', {}, md.title), buildOpts(d.more, md));
+    wrap.append(det);
+  }
+  if (d.show) views.push({ el: wrap, show: d.show });
+  return wrap;
+}
+function buildOpts(id, d) {
+  const box = el('div', { class: 'opts' + (d.two ? ' two' : '') + (d.cls ? ' ' + d.cls : ''), role: d.kind === 'radio' ? 'radiogroup' : 'group', 'aria-labelledby': 'qt-' + id });
+  inputs[id] = [];
+  for (const o of d.opts) {
+    if (o.group) { box.append(el('p', { class: 'opt-group' }, o.group)); continue; }
+    const inId = id + '-' + o.v;
+    const input = el('input', { type: d.kind === 'radio' ? 'radio' : 'checkbox', id: inId, name: id, value: o.v });
+    const lab = el('label', { class: 'opt', for: inId },
+      input,
+      el('span', { class: 'box', html: TICK }),
+      el('span', { class: 'opt-t' }, el('span', { class: 'opt-l' }, o.label), o.hint ? el('span', { class: 'opt-h' }, o.hint) : null),
+      o.ref ? el('span', { class: 'oref' }, o.ref) : null);
+    input.addEventListener('change', () => {
+      if (d.kind === 'radio') S[id] = o.v; else S[id][o.v] = input.checked;
+      if (d.after) d.after(S, o.v);
+      clearExampleFlag();
+      update();
+    });
+    inputs[id].push({ input, v: o.v, wrap: lab, kind: d.kind });
+    box.append(lab);
+  }
+  return box;
+}
+function buildStep(r) {
+  const n = el('div', { class: 'step' },
+    el('span', { class: 'mark ' + (r.node || 'proc'), 'aria-hidden': 'true' }),
+    el('span', {}, r.text, r.sub ? el('span', { class: 'opt-h', style: 'display:block' }, r.sub) : null),
+    r.ref ? el('span', { class: 'ref' }, r.ref) : null,
+    r.outcome ? el('span', { class: 'oc-chip' }, 'Outcome') : null);
+  if (r.outcome) n.classList.add('is-outcome');
+  views.push({ el: n, show: r.show || (() => true), tone: r.tone });
+  return n;
+}
+function buildAuto(r) {
+  const ans = el('span', { class: 'auto-ans' });
+  const n = el('div', { class: 'step' },
+    el('span', { class: 'mark dec', 'aria-hidden': 'true' }),
+    el('span', {}, el('b', {}, r.text), el('span', { class: 'opt-h', style: 'display:block' }, r.sub)),
+    ans);
+  views.push({ el: n, show: r.show, auto: () => { ans.textContent = r.ans(S); } });
+  return n;
+}
+function buildNote(r) {
+  const n = el('div', { class: 'note', html: r.html });
+  views.push({ el: n, show: r.show });
+  return n;
+}
+
+
+/* offence picker block */
+let offCardsEl = null, offSelectEl = null;
+function buildOffBlock() {
+  const wrap = el('div', { class: 'q', id: 'q-offences' });
+  wrap.append(el('div', { class: 'q-head' }, el('span', { class: 'mark proc', 'aria-hidden': 'true' }), el('h3', { class: 'q-title', id: 'qt-offences' }, 'Offence(s)'), el('span', { class: 'ref' }, 'ROA · Criminal Code')));
+  wrap.append(el('p', { class: 'q-hint' }, 'Add each offence. Names and sections come from the Restraining Orders Act 1997 and the Criminal Code.'));
+  const box = el('div', { class: 'off-wrap' });
+  offCardsEl = el('div', { style: 'display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0' });
+  offSelectEl = el('select', { id: 'offSelect', 'aria-label': 'Offence to add' });
+  const ph = el('option', { value: '' }, 'Select an offence…'); offSelectEl.append(ph);
+  for (const act of ['roa', 'cc']) {
+    const g = el('optgroup', { label: ACTN[act] });
+    OFF.filter(o => o.act === act).forEach(o => g.append(el('option', { value: o.id }, 's ' + o.sec + '  ' + o.name + (o.pick ? ' (' + o.pick + ')' : ''))));
+    offSelectEl.append(g);
+  }
+  const og = el('optgroup', { label: 'Not listed' }); og.append(el('option', { value: 'other' }, 'Other offence (type it in)')); offSelectEl.append(og);
+  const add = el('button', { class: 'btn', type: 'button', id: 'offAdd' }, 'Add offence');
+  box.append(offCardsEl, el('div', { class: 'off-add' }, offSelectEl, add));
+  wrap.append(box);
+  add.addEventListener('click', () => {
+    const id = offSelectEl.value; if (!id) { offSelectEl.focus(); return; }
+    S.offences.push(newOffence(id, false)); offSelectEl.value = '';
+    offDirty = true; clearExampleFlag(); update();
+  });
+  box.addEventListener('click', e => {
+    const rm = e.target.closest('[data-offrm]'); if (!rm) return;
+    S.offences = S.offences.filter(o => o.uid !== +rm.getAttribute('data-offrm'));
+    offDirty = true; clearExampleFlag(); update();
+  });
+  box.addEventListener('change', e => {
+    const x = e.target, uid = x.getAttribute('data-uid'); if (!uid) return;
+    const o = S.offences.find(z => z.uid === +uid); if (!o) return;
+    if (x.hasAttribute('data-offvar')) { o.v = x.value; x.closest('.opts').querySelectorAll('.opt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); }
+    if (x.hasAttribute('data-offagg')) { o.agg[x.getAttribute('data-offagg')] = x.checked; x.closest('.opt').classList.toggle('on', x.checked); }
+    clearExampleFlag(); update();
+  });
+  box.addEventListener('input', e => {
+    const x = e.target; if (!x.hasAttribute('data-offtext')) return;
+    const o = S.offences.find(z => z.uid === +x.getAttribute('data-uid')); if (!o) return;
+    o.text = x.value; clearExampleFlag(); update();
+  });
+  views.push({ el: wrap, show: s => inScope(s) && offYes(s) });
+  return wrap;
+}
+function tile(type, name, id, attrs, on, label, ref) {
+  return '<label class="opt' + (on ? ' on' : '') + '" for="' + id + '"><input type="' + type + '" id="' + id + '" name="' + name + '" ' + attrs + (on ? ' checked' : '') + '><span class="box">' + TICK + '</span><span class="opt-t"><span class="opt-l">' + esc(label) + '</span></span>' + (ref ? '<span class="oref">' + esc(ref) + '</span>' : '') + '</label>';
+}
+function renderOffCards() {
+  if (!offCardsEl) return;
+  if (!S.offences.length) { offCardsEl.innerHTML = '<p class="off-empty">No offence selected yet.</p>'; return; }
+  offCardsEl.innerHTML = S.offences.map((o, i) => {
+    const u = o.uid;
+    if (o.id === 'other') {
+      return '<div class="off-card"><div class="off-h"><span class="off-n">' + (i + 1) + '</span><div class="off-t"><b>Other offence</b><span class="off-ref">Type the offence name, section and Act</span></div><button class="btn sm" type="button" data-offrm="' + u + '">Remove</button></div>' +
+        '<input class="off-other" data-offtext="1" data-uid="' + u + '" id="offtxt-' + u + '" aria-label="Other offence" value="' + esc(o.text) + '" autocomplete="off"></div>';
+    }
+    const d = OFFX[o.id];
+    const vr = d.variants && o.v ? d.variants.find(x => x.v === o.v) : null;
+    const words = (vr && vr.words) || d.words || '';
+    let h = '<div class="off-card"><div class="off-h"><span class="off-n">' + (i + 1) + '</span><div class="off-t"><b>' + esc(d.name) + '</b><span class="off-ref">' + esc(ACTN[d.act]) + ' s ' + esc(vr ? vr.sec : d.sec) + '</span></div>' +
+      (o.auto ? '<span class="off-auto">Auto-selected</span>' : '<button class="btn sm" type="button" data-offrm="' + u + '">Remove</button>') + '</div>';
+    if (words || d.note) h += '<details class="off-wd"><summary>Offence wording</summary>' + (words ? '<p class="off-w">' + esc(words) + '</p>' : '') + (d.note ? '<p class="off-note" style="margin-top:6px">' + esc(d.note) + '</p>' : '') + '</details>';
+    if (d.variants) {
+      h += '<p class="off-sub">Form of offence</p><div class="opts' + (d.variants.length === 2 ? ' two' : '') + '" role="radiogroup">' +
+        d.variants.map(vv => tile('radio', 'offv-' + u, 'offv-' + u + '-' + vv.v, 'data-offvar="1" data-uid="' + u + '" value="' + vv.v + '"', o.v === vv.v, vv.label, 's ' + vv.sec)).join('') + '</div>';
+    }
+    (d.agg || []).forEach(g => {
+      const G = AGG[g];
+      h += '<p class="off-sub">' + esc(G.head) + (d.aggReq && g === d.agg[0] ? ' (at least one required)' : '') + '</p><div class="opts">' +
+        G.items.map(a => tile('checkbox', 'offa-' + u + '-' + a.k, 'offa-' + u + '-' + a.k, 'data-offagg="' + a.k + '" data-uid="' + u + '"', !!o.agg[a.k], a.short || a.label, a.ref)).join('') + '</div>' +
+        (G.note ? '<p class="off-note">' + esc(G.note) + '</p>' : '');
+    });
+    return h + '</div>';
+  }).join('');
+}
+
+/* police order block */
+const po = { el: null, title: null, note: null };
+function buildPO() {
+  const root = el('div', { class: 'po', id: 'po-block' });
+  po.title = el('h3', { class: 'q-title' });
+  po.ref = el('span', { class: 'ref' }, 's 30A, 30B, 62C');
+  po.note = el('p', { class: 'po-note' });
+  root.append(el('div', { class: 'po-head' }, el('div', { class: 'q-head' }, el('span', { class: 'mark proc', 'aria-hidden': 'true' }), po.title, po.ref), po.note));
+  const sub = (label, ...ids) => {
+    const s = el('div', { class: 'po-sub' }, el('h4', { class: 'po-sub-h' }, label));
+    root.append(s);
+    for (const id of ids) root.append(buildQ(id));
+    return s;
+  };
+  root.append(buildQ('safety'));
+  root.append(buildQ('act62C'));
+  root.append(buildFold({ id: 'po30b', title: 's 30B matters considered', sum: s => count(s.po30b) + ' of ' + PO_30B.length, rows: [{ id: 'po30b' }] }));
+  po.el = root;
+  return root;
+}
+
+function buildFold(r) {
+  const sum = el('span', { class: 'fold-s' });
+  const body = el('div', { class: 'lane-body fold-body' });
+  const det = el('details', { class: 'fold', id: 'fold-' + r.id },
+    el('summary', {}, el('span', { class: 'mark proc', 'aria-hidden': 'true' }), el('span', { class: 'fold-t' }, r.title), sum), body);
+  for (const x of r.rows) body.append(buildQ(x.id));
+  views.push({ el: det, show: r.show || (() => true), auto: () => { sum.textContent = r.sum(S); } });
+  return det;
+}
+const anchors = {};
+function build() {
+  const host = $('#lanes');
+  host.style.display = 'flex'; host.style.flexDirection = 'column'; host.style.gap = '16px';
+  for (const L of LANES) {
+    const body = el('div', { class: 'lane-body' });
+    const lane = el('section', { class: 'lane', 'aria-label': L.name }, el('div', { class: 'lane-head' }, el('span', {}, L.name)), body);
+    const addRows = (rows, into) => {
+      for (const r of rows) {
+        if (r.t === 'q') into.append(buildQ(r.id));
+        else if (r.t === 'step') into.append(buildStep(r));
+        else if (r.t === 'auto') into.append(buildAuto(r));
+        else if (r.t === 'note') into.append(buildNote(r));
+        else if (r.t === 'anchor') { const a = el('div', { id: r.id }); anchors[r.id] = a; into.append(a); }
+        else if (r.t === 'offences') into.append(buildOffBlock());
+        else if (r.t === 'group') { const g = el('div', { class: 'lane-body grp' }); addRows(r.rows, g); views.push({ el: g, show: r.show }); into.append(g); }
+        else if (r.t === 'fold') into.append(buildFold(r));
+      }
+    };
+    addRows(L.rows, body);
+    if (L.show) views.push({ el: lane, show: L.show });
+    host.append(lane);
+  }
+  buildPO();
+}
+
+/* ---------- outcome model ---------- */
+const yn = v => (v === 'yes' ? 'Yes' : v === 'no' ? 'No' : null);
+const OUT_TITLE = { cad: 'CAD write-off', fvir: 'FVIR', ir: 'IR' };
+const FTR_TXT = { alert: 'Alert states an FVIR is required', elder: 'Elder abuse', hbv: 'Honour based violence', child: 'Child under 18 saw, heard or otherwise experienced the effects of the family violence', sfvo: 'Declared SFVO warning' };
+const ftrList = s => FTR_KEYS.filter(k => s.ftr[k]).map(k => FTR_TXT[k]);
+const relLabel = s => (s.rel ? REL[s.rel].label : '');
+const poAns = s => (s.act62C ? cap(ACT_SHORT[s.act62C]) : null);
+
+function route(s) {
+  const R = [];
+  const add = (lane, text, o = {}) => R.push(Object.assign({ lane, text }, o));
+  add('Frontline', 'Attend scene', { ans: anyEntry(s) ? 'Entry: ' + ENTRY.filter(e => s.entry[e.v]).map(e => e.ref).join(', ') : null });
+  add('Frontline', 'Incident type', { ans: ({ fvro: 'Breach of FVRO', po: 'Breach of police order' })[s.incident] || 'Other FV incident' });
+  add('Frontline', 'Establish relationship type', { ans: s.rel ? CAT[cat(s)] + ': ' + relLabel(s) : null, pending: !s.rel });
+  if (!s.rel) return R;
+  add('Frontline', 'Offence being recorded?', { dec: true, ans: isBreach(s) ? 'Yes (breach)' : yn(s.offence), pending: !s.offence });
+  if (offYes(s)) add('Frontline', 'Offence(s) selected', { ans: s.offences.length ? String(s.offences.length) : null, pending: !s.offences.length });
+  add('Frontline', 'FVIR triggers', { dec: true, ans: ftrAny(s) ? ftrList(s).join('; ') : s.ftr.none ? 'None apply' : null, pending: !ftrDone(s) });
+  if (s62Show(s)) {
+    add('Frontline', 'Safety concerns held for the victim and/or children?', { dec: true, ans: yn(s.safety), pending: !s.safety });
+    add('Frontline', 'Action taken (s 62C)', { ans: poAns(s), pending: !s.act62C });
+  }
+  const k = P(s);
+  if (k) add('Frontline', k === 'cad' ? 'Finalise in CAD (CAD write-off)' : k === 'fvir' ? 'Create FVIR' : 'Create IR', { outcome: true, tone: k === 'fvir' ? 'ip' : k === 'ir' ? 'nip' : '' });
+  return R;
+}
+
+function nextQ(s) {
+  if (!s.relCat) return 'relCat';
+  if (!s.rel) return 'rel';
+  if (!isBreach(s) && !s.offence) return 'offence';
+  if (offYes(s) && (!s.offences.length || offenceIssues(s).length)) return 'offences';
+  if (!ftrDone(s) || (cat(s) === 'trust' && !s.ftr.elder)) return 'ftr';
+  if (s62Show(s)) {
+    if (!s.safety) return 'safety';
+    if (!s.act62C) return 'act62C';
+  }
+  return null;
+}
+const NEXT_LABEL = {
+  relCat: 'Relationship type', rel: 'Relationship', offence: 'Offence being recorded?', offences: 'Offence(s)', ftr: 'FVIR triggers',
+  safety: 'Safety concerns held for the victim and/or children?', act62C: 'Action taken (s 62C)'
+};
+
+function outcome(s) {
+  const k = P(s), c = cat(s);
+  const o = { p: k, tone: '', eyebrow: 'In progress', title: s.rel ? 'Outcome not yet set' : 'Start with relationship type', sub: '', basis: [] };
+  if (!k) return o;
+  o.tone = k === 'fvir' ? 'ip' : k === 'ir' ? 'nip' : '';
+  o.eyebrow = CAT[c];
+  o.title = OUT_TITLE[k];
+  o.basis.push(CAT[c] + ': ' + lc(relLabel(s)));
+  const offTxt = isBreach(s) ? 'Offence being recorded: ' + (s.incident === 'fvro' ? 'breach of family violence restraining order' : 'breach of police order') : 'Offence being recorded';
+  if (c === 'trust') { o.sub = 'Incident Report (Family Violence)'; o.basis.push('Elder abuse identified; an FVIR is required on every occasion'); return o; }
+  if (k === 'fvir') {
+    o.sub = 'Incident Report (Family Violence)' + (bpoOnly(s) && c === 'imm' ? ' - Breach Police Order only' : '');
+    if (c === 'imm' && offYes(s)) o.basis.push(offTxt);
+    o.basis.push(...ftrList(s));
+    if (c === 'imm' && poIssued(s)) o.basis.push('Police order issued');
+  } else if (k === 'ir') {
+    o.sub = 'Incident Report (non-Family Violence)';
+    if (offYes(s)) o.basis.push(offTxt);
+    if (poIssued(s)) o.basis.push('Police order issued');
+    if (bpoOnly(s)) o.basis.push('Breach of police order is the only offence, and the parties are not immediate family');
+    else o.basis.push('No FVIR trigger');
+  } else {
+    o.sub = 'Finalise the incident in CAD';
+    o.basis.push('No offence being recorded', 'No police order issued (' + ACT_SHORT[s.act62C] + ')', 'No alert stating an FVIR is required', 'No elder abuse or honour based violence', 'No child saw, heard or experienced the family violence', 'No declared SFVO warning');
+  }
+  return o;
+}
+
+function flags(s) {
+  const F = [];
+  const f = (lvl, text, ref) => F.push({ lvl, text, ref });
+  const k = P(s), c = cat(s);
+  if (!c) return F;
+  if (c === 'trust') {
+    if (s.ftr.elder) f('apply', 'Elder abuse in a relationship of trust: submit an FVIR on every occasion.', 'FV reporting');
+    else f('out', 'A trust relationship outside the family falls within the FV reporting requirements only where elder abuse is identified. Tick elder abuse or change the relationship.', 'FV reporting');
+    f('apply', 'Police orders and FVROs depend on family violence, which needs a family relationship. A VRO covers personal violence by a person outside the family.', 'ROA s 4, 5A, 6, 30A');
+  } else if (isBreach(s)) {
+    f('apply', 'Breach incident: the s 5A, s 62A and s 62C steps are skipped. Offence auto-selected: ' + OFFX[BREACH_OFF[s.incident]].name + ' (s ' + OFFX[BREACH_OFF[s.incident]].sec + ').', 'ROA s 61');
+    f('apply', 'Defences to a breach charge: family dispute resolution; a legal practitioner or consensual dispute resolution; action under a child welfare law; attending a court hearing; an emergency.', 'ROA s 62');
+    f('apply', 'Bail: where the accused is on bail for another serious offence, police cannot grant bail in an urban area, and outside an urban area bail is refused unless there are exceptional reasons. Otherwise, having regard to victim safety, consider protective bail conditions or refusing bail.', 'Bail Act s 16A; Sch 1 Pt C cl 3A');
+  } else if (fvInd(s)) {
+    const paras = [s.fv.a ? '(1)(a)' : null, s.fv.b ? '(1)(b)' : null, any(s.fvx) ? '(2) examples' : null].filter(Boolean).join(', ');
+    f('ok', 'Family violence indicated', 's 5A' + paras);
+  } else f('warn', 'No s 5A conduct ticked. Police orders and the s 62A duty depend on family violence.', 's 5A, 30A, 62A');
+
+  if (offYes(s)) {
+    const iss = offenceIssues(s);
+    if (!s.offences.length) f('out', 'Select the offence(s)', 'ROA, Criminal Code');
+    else if (iss.length) iss.forEach(x => f('out', x, ''));
+    else f('ok', 'Offence(s) selected: ' + s.offences.length, '');
+    if (fam(s)) f('apply', 'Serious offences for arrest on reasonable suspicion: breach of an FVRO, VRO or police order, and an offence involving family violence that is an assault, sexual assault, damage to property, or kidnapping or deprivation of liberty, or a threat to do so.', 'CIA s 128(1)(b), (c), (2)');
+    f('apply', 'Charge the perpetrator where the evidence supports it.', 'FV policy');
+    if (s.ftr.sfvo) f('apply', 'Declared SFVO charged with a further family violence offence: police must refuse bail. Only a judicial officer can grant it.', 'Bail Act Sch 1 Pt C cl 3F');
+  }
+
+  if (trig62A(s) && s62Show(s)) f('apply', 'Investigate whether family violence is being, has been, or is likely to be committed', 's 62A');
+  if (ciaEntry(s)) f('apply', 'Occupier’s rights: identify yourself, say you intend to enter, give the reason and statutory authority (or a copy of the warrant) and offer the chance to consent, unless that would endanger a person or jeopardise the entry. If not done before entry, do it as soon as practicable after.', 'CIA s 31(2), (3)');
+  if (s.entry.cia133b) f('apply', 'Before entering under s 133(3): reasonably suspect the place contains a relevant thing or person, and hold written approval from a senior officer (sergeant or above) not involved in the investigation.', 'CIA s 133(1), (4)');
+  if (s.entry.cia133a || s.entry.cia133b) f('apply', 'The s 133 powers end when the person is charged or released from arrest, whichever happens first.', 'CIA s 133(6)');
+  if (s.incident === 'fvro') f('apply', 'Every FVRO prohibits the person bound from possessing firearm items or a firearms authorisation, and they must give them all up. If they do not, police may enter any place where they are reasonably suspected to be, without a warrant, and search for and seize them.', 'ROA s 14(1), (2), 62E(1)');
+  if (anyEntry(s) && fam(s)) f('apply', 'After entering, where family violence is reasonably suspected: search for a weapon, and seize any weapon reasonably suspected to have been used, or that may be used, to commit family violence. Tell the person where it will be taken.', 'ROA s 62B(2), (5)');
+  if (s.entry.cia43) f('apply', 'Execute the warrant between 6 a.m. and 9 p.m. unless that would endanger a person’s safety or jeopardise the search.', 'CIA s 43(6)');
+  if (s.entry.roa62B) {
+    if (!s.entryMode) f('out', 'Record the s 62B approval: senior officer approval or urgent entry', 's 62B(1a), 62D');
+    else if (s.entryMode === 'approved') f('ok', 'Entry approved by a senior officer', 's 62D');
+    else if (s.entryRpt.done) f('ok', 'Urgent entry reported to a senior officer', 's 62B(1b)');
+    else f('out', 'Report why you entered and what happened to a senior officer as soon as practicable', 's 62B(1b)');
+  }
+
+  if (!ftrDone(s)) f('out', 'Answer the FVIR triggers, or tick none of these apply', 'FV reporting');
+  if (kidsExp(s)) {
+    if (isBreach(s)) f('apply', 'If a child in a family relationship with the offender was exposed to family or personal violence in the breach, it is an aggravating factor. Tick it on the breach offence.', 'ROA s 61(4)');
+    else if (fam(s)) f('apply', 'Child exposure is family violence in its own right. Weigh the children’s wellbeing in any police order decision.', 's 6A, 5A(2)(l), 30B(c)');
+    f('apply', 'Concerned for a child’s wellbeing: contact Crisis Care (9223 1111 or 1800 199 008) to initiate DCP action.', 'FV policy');
+  }
+
+  if (s62Show(s)) {
+    if (!s.safety) f('out', 'Record whether safety concerns are held for the victim and/or children', 's 30A, 30B');
+    if (s.act62C) f('ok', 'Action recorded: ' + ACT_SHORT[s.act62C], ACT_REF[s.act62C]);
+    else f('out', 'Record one action: police order, restraining order application, or written reasons for neither', 's 62C');
+    if (s.safety === 'yes' && s.act62C === 'reasons') f('warn', 'Safety concerns are held, but no police order or restraining order application is recorded. The written reasons must explain why.', 's 30A, 62C(c)');
+    if (s.safety === 'no' && s.act62C === 'po') f('warn', 'No safety concerns are recorded, but a police order was issued. A police order needs a belief that it is necessary to ensure a person’s safety.', 's 30A(1)');
+    if (s.act62C === 'reasons') f('apply', 'Record the reason an FVRO or police order was not sought. Where no safety concerns are held, the standard wording is: No safety concerns held for <victim name> and/or children.', 'FV reporting, s 62C(c)');
+    if (s.act62C === 'tel') f('apply', 'You must reasonably believe the s 20(1)(a) or (b) criteria are met. You may hold the respondent for up to 2 hours while the application is made and heard.', 's 18(3), 62F(1)');
+    if (s.act62C === 'po') {
+      f('apply', 'Explain to both parties the purpose, duration, terms and effects of the order, the consequences of breaching it, and that counselling and support services may help. Arrange an adult to explain it if a person does not readily understand English.', 's 30E(3), (4)');
+      f('apply', 'In force for 72 hours, or a shorter period the officer sets, from service. It lapses if not served within 24 hours of being made, cannot be extended, and no further police order can be made on the same facts.', 's 30F, 30H');
+      f('apply', 'Once made, serve the order despite any real or perceived change in the circumstances.', 'FV policy');
+      f('apply', 'Use the least restrictive restraints that still protect the person.', 's 30C(5)');
+      f('apply', 'Firearms: the Commissioner must suspend the firearm authority of a person bound by a police order while it is in force. Assess the risk and give strong consideration to seizing firearms.', 'Firearms Act s 199, 346');
+    }
+    const n = count(s.po30b);
+    if (n) f('ok', 's 30B matters considered: ' + n + ' of ' + PO_30B.length, 's 30B');
+    else f('apply', 's 30B matters: none ticked', 's 30B');
+  }
+
+  if (k === 'ir') f('apply', bpoOnly(s) ? 'Breach of police order only, not immediate family: an IR (non-Family Violence) is recorded' + (ftrAny(s) ? ', even with a condition ticked' : '') + '.' : 'Extended family with no FVIR trigger: an IR is required because ' + (offYes(s) ? 'an offence is alleged' : 'a police order was issued') + '.', bpoOnly(s) ? 'OneForce FV Pathway' : 'FV reporting');
+  if (k === 'cad') f('apply', 'The CAD write-off must include full names and dates of birth, the specific relationship between the parties, details of the incident, police actions taken, and the reason an FVRO or police order was not sought.', 'FV reporting');
+  if (k && fam(s)) {
+    f('apply', 'Give the victim and the perpetrator referral information on local support services. 24-hour lines: Women’s Domestic Violence Helpline 1800 007 339; Men’s Domestic Violence Helpline 1800 000 599; Crisis Care 1800 199 008.', 'FV policy');
+    f('apply', 'Take reasonable steps to give the victim the report number.', 'Police Act 1892 s 135');
+  }
+
+  if (ovActive(s)) {
+    if (!s.ov.to) f('out', 'Select the outcome to proceed with instead of the recommendation', 'Override');
+    else if (s.ov.to === recKey(s)) f('warn', 'The override outcome is the same as the recommendation', 'Override');
+    else f('warn', 'Officer override: ' + OV_OPTS[s.ov.to] + ' instead of ' + OV_OPTS[recKey(s)], 'Override');
+    if (!s.ov.why.trim()) f('out', 'Enter the rationale for the override', 'Override');
+  }
+  return F;
+}
+
+/* ---------- render ---------- */
+function syncInputs() {
+  for (const [id, list] of Object.entries(inputs)) {
+    for (const it of list) {
+      if (it.kind === 'text') { if (document.activeElement !== it.input) it.input.value = S[id] || ''; continue; }
+      if (it.kind === 'select') {
+        const list = typeof it.d.opts === 'function' ? it.d.opts(S) : it.d.opts;
+        const key = list.map(o => o.v).join('|');
+        if (key !== it.key) {
+          it.input.innerHTML = '<option value="">' + esc(it.d.placeholder || 'Select…') + '</option>' + list.map(o => '<option value="' + esc(o.v) + '">' + esc(o.label) + '</option>').join('');
+          it.key = key;
+        }
+        it.input.value = S[id] || '';
+        continue;
+      }
+      const on = it.kind === 'radio' ? S[id] === it.v : !!(S[id] && S[id][it.v]);
+      it.input.checked = on;
+      it.wrap.classList.toggle('on', on);
+    }
+  }
+}
+function renderPO() {
+  const show = s62Show(S);
+  const target = anchors.anchorA;
+  if (po.el.parentNode !== target) target.append(po.el);
+  target.hidden = !show;
+  if (!show) return;
+  po.title.textContent = 'Safety and s 62C action';
+  po.note.hidden = false;
+  po.note.textContent = 'Make or apply for a protective order, or record the reasons for doing neither.';
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+let routeOpen = false, moreOpen = false;
+const OV_OPTS = { cad: 'CAD write-off', fvir: 'FVIR', ir: 'IR' };
+const OV_NAME = OV_OPTS;
+const recKey = s => P(s);
+const ovActive = s => P(s) != null && s.ov.on;
+const ovReady = s => !ovActive(s) || (!!s.ov.to && !!s.ov.why.trim());
+const effKey = s => (ovActive(s) && s.ov.to ? s.ov.to : recKey(s));
+const OUT_NAME = () => (effKey(S) ? OV_NAME[effKey(S)] : null);
+function renderOutcome() {
+  const o = outcome(S);
+  const F = flags(S);
+  const R = route(S);
+  const nq = nextQ(S);
+  const outN = F.filter(x => x.lvl === 'out').length;
+  const dotCls = o.p == null ? 'pend' : o.tone;
+  let status;
+  if (nq) status = '<span class="pill warn">Next</span><span>' + esc(NEXT_LABEL[nq]) + '</span><button class="linkbtn" type="button" data-go="' + nq + '">Go to question</button>';
+  else if (o.p == null) status = '';
+  else status = outN ? '<span class="pill out">' + outN + ' outstanding</span><span>Clear the items below.</span>' : '<span class="pill ok">Complete</span><span>No outstanding items.</span>';
+  const pillTxt = { ok: 'Done', out: 'To do', warn: 'Check', apply: 'Applies' };
+  const li = x => '<li><span class="pill ' + x.lvl + '">' + pillTxt[x.lvl] + '</span><span>' + esc(x.text) + (x.ref ? '<span class="fref">' + esc(x.ref) + '</span>' : '') + '</span></li>';
+  const top = F.filter(x => x.lvl === 'out' || x.lvl === 'warn'), rest = F.filter(x => x.lvl === 'ok' || x.lvl === 'apply');
+  const flagsHtml = (F.length
+    ? (top.length ? top.map(li).join('') : '<li class="empty">Nothing outstanding.</li>')
+    : '<li class="empty">Act and policy checks appear as you answer.</li>');
+  const restHtml = rest.length ? '<details class="chk-more" id="chkMore"' + (moreOpen ? ' open' : '') + '><summary>' + rest.length + ' reminder' + (rest.length > 1 ? 's' : '') + ' and completed items</summary><ul class="flags">' + rest.map(li).join('') + '</ul></details>' : '';
+  const routeHtml = R.map(r => {
+    const cls = [r.tone || '', r.pending ? 'pending' : '', r.outcome ? 'oc' : ''].join(' ').trim();
+    const ans = r.pending ? '<span class="ra">Awaiting</span>' : (r.ans ? '<span class="ra">' + esc(r.ans) + '</span>' : '');
+    return '<li class="' + cls + '"><span class="rm' + (r.dec ? ' d' : '') + '"></span><span><span class="rl">' + esc(r.lane) + '</span><br><span class="rt">' + esc(r.text) + '</span>' + ans + '</span></li>';
+  }).join('');
+  $('#checks').innerHTML =
+    '<div class="out">' +
+      '<h3 class="sec-h first">Act and policy checks <span>' + (outN ? outN + ' outstanding' : '') + '</span></h3>' +
+      '<ul class="flags">' + flagsHtml + '</ul>' + restHtml +
+    '</div>';
+  const tname = OUT_NAME(o.p);
+  $('#ocTop').innerHTML =
+      '<div class="out-top">' +
+        '<div class="eyebrow"><span class="dot ' + dotCls + '"></span>Recommended outcome · ' + esc(o.eyebrow) + '</div>' +
+        '<h2 class="out-title">' + esc(o.title) + '</h2>' +
+        (status ? '<div class="status">' + status + '</div>' : '') +
+        (o.sub ? '<p class="out-sub">' + esc(o.sub) + '</p>' : '') +
+        (o.basis.length ? '<h4 class="basis-h">Based on</h4><ul class="basis">' + o.basis.map(a => '<li><span>' + esc(a) + '</span></li>').join('') + '</ul>' : '') +
+      '</div>';
+  $('#ocRoute').innerHTML = '<details class="rt-det" id="rtDet"' + (routeOpen ? ' open' : '') + '><summary>Route to outcome</summary><ol class="route">' + routeHtml + '</ol></details>';
+  renderOv();
+  const ready = ovReady(S);
+  $('#ocFoot').innerHTML =
+    (tname ? '<button class="btn primary" type="button" id="btnTpl"' + (ready ? '' : ' disabled') + '>Open ' + esc(tname) + ' template' + (ovActive(S) && S.ov.to ? ' (override)' : '') + '</button>' + (ready ? '' : '<span class="out-hint">Select the override outcome and enter a rationale to proceed.</span>')
+      : '<button class="btn primary" type="button" disabled>Open template</button><span class="out-hint">Answer the questions above to set the outcome.</span>') +
+    '<button class="btn" type="button" id="btnCopy">Copy decision summary</button>';
+}
+
+/* officer override panel (built once so typing keeps focus) */
+function buildOv() {
+  const box = $('#ovBox');
+  box.innerHTML =
+    '<label class="ov-toggle" for="ovOn"><input type="checkbox" id="ovOn"><span>Override the recommended outcome</span></label>' +
+    '<div class="ov-body" id="ovBody" hidden>' +
+      '<div class="fld"><label class="l" for="ovTo">Outcome to proceed with <span class="req" aria-hidden="true">*</span></label><select id="ovTo"><option value="">Select an outcome…</option>' +
+        Object.entries(OV_OPTS).map(([k, l]) => '<option value="' + k + '">' + esc(l) + '</option>').join('') + '</select></div>' +
+      '<div class="fld"><label class="l" for="ovWhy">Rationale for the override <span class="req" aria-hidden="true">*</span></label><span class="h">Recorded in the decision summary and the generated text.</span><textarea id="ovWhy" rows="4"></textarea></div>' +
+      '<p class="ov-result" id="ovResult"></p>' +
+    '</div>';
+  $('#ovOn').addEventListener('change', e => { S.ov.on = e.target.checked; clearExampleFlag(); update(); });
+  $('#ovTo').addEventListener('change', e => { S.ov.to = e.target.value; clearExampleFlag(); update(); });
+  $('#ovWhy').addEventListener('input', e => { S.ov.why = e.target.value; clearExampleFlag(); update(); });
+}
+function renderOv() {
+  const box = $('#ovBox'); const show = P(S) != null;
+  $('#ovOn').checked = !!S.ov.on;
+  $('#ovBody').hidden = !S.ov.on;
+  if (document.activeElement !== $('#ovWhy')) $('#ovWhy').value = S.ov.why;
+  if ($('#ovTo').value !== S.ov.to) $('#ovTo').value = S.ov.to;
+  box.hidden = !show; if (!show) return;
+  const rk = recKey(S);
+  [...$('#ovTo').options].forEach(op => { if (op.value) { op.disabled = op.value === rk; op.textContent = OV_OPTS[op.value] + (op.value === rk ? ' (recommended)' : ''); } });
+  if ($('#ovTo').value !== S.ov.to) $('#ovTo').value = S.ov.to;
+  if (document.activeElement !== $('#ovWhy')) $('#ovWhy').value = S.ov.why;
+  $('#ovResult').innerHTML = S.ov.to ? 'Proceeding with <b>' + esc(OV_OPTS[S.ov.to]) + '</b> instead of the recommended <b>' + esc(OV_OPTS[rk]) + '</b>.' : '';
+}
+
+function update() {
+  syncInputs();
+  if (offDirty) { renderOffCards(); offDirty = false; }
+  for (const v of views) {
+    const on = v.show ? !!v.show(S) : true;
+    v.el.hidden = !on;
+    if (on && v.auto) v.auto();
+    if (v.tone) { const t = v.tone(S); v.el.classList.toggle('tone-ip', t === 'ip'); v.el.classList.toggle('tone-nip', t === 'nip'); }
+  }
+  renderPO();
+  renderOutcome();
+}
+
+/* ---------- summary text ---------- */
+function summary() {
+  const s = S, o = outcome(s), F = flags(s), R = route(s);
+  const L = [];
+  const stamp = new Date().toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' });
+  L.push('FV PATHWAY & NARRATIVE GENERATOR: DECISION SUMMARY');
+  L.push('Generated: ' + stamp);
+  L.push('');
+  L.push('RECOMMENDED OUTCOME: ' + o.title + (o.p ? ' [' + o.eyebrow + ']' : ''));
+  if (o.sub) L.push('  ' + o.sub);
+  if (o.basis.length) L.push('  Based on: ' + o.basis.join('; '));
+  L.push('');
+  L.push('ROUTE TO OUTCOME (WAPOL FV reporting requirements)');
+  R.forEach(r => L.push('  - [' + r.lane + '] ' + r.text + (r.pending ? ': AWAITING' : r.ans ? ': ' + r.ans : '')));
+  L.push('');
+  L.push('SELECTIONS');
+  if (s.rel) L.push('  Relationship: ' + CAT[cat(s)] + ', ' + lc(relLabel(s)));
+  if (s.incident) L.push('  Incident type: ' + ({ fvro: 'Breach of family violence restraining order', po: 'Breach of police order', other: 'Other family violence incident' })[s.incident]);
+  if (offYes(s)) s.offences.forEach((o, i) => L.push('  Offence ' + (i + 1) + ': ' + offenceText(o)));
+  if (s.rel) L.push('  FVIR triggers: ' + (ftrAny(s) ? ftrList(s).join('; ') : s.ftr.none ? 'None apply' : 'Not answered'));
+  const labs = (id) => (QDEF[id].opts.filter(x => x.v && s[id][x.v]).map(x => x.label + (x.ref ? ' [' + x.ref + ']' : '')));
+  for (const [id, name] of [['fv', 's 5A conduct'], ['fvx', 's 5A(2) examples'], ['trig', 's 62A triggers']]) { const a = labs(id); if (a.length) L.push('  ' + name + ': ' + a.join('; ')); }
+  if (inScope(s)) L.push('  Entry to premises: ' + (anyEntry(s) ? ENTRY.filter(e => s.entry[e.v]).map(e => e.ref + (e.v === 'roa62B' ? (s.entryMode === 'approved' ? ' (senior officer approval)' : s.entryMode === 'urgent' ? ' (urgent entry' + (s.entryRpt.done ? ', reported)' : ', not yet reported)') : ' (approval not recorded)') : '')).join('; ') : 'No entry recorded'));
+  if (s62Show(s)) {
+    if (s.safety) L.push('  Safety concerns held for the victim and/or children: ' + yn(s.safety));
+    if (s.act62C) L.push('  Action taken (s 62C): ' + cap(ACT_SHORT[s.act62C]));
+    const a = labs('po30b'); if (a.length) L.push('  s 30B considered: ' + a.join('; '));
+  }
+  L.push('');
+  if (ovActive(s)) { L.push('OFFICER OVERRIDE'); L.push('  Proceeding with: ' + (s.ov.to ? OV_OPTS[s.ov.to] : 'not selected')); L.push('  Recommended: ' + OV_OPTS[recKey(s)]); L.push('  Rationale: ' + (s.ov.why.trim() || 'not entered')); L.push(''); }
+  L.push('ACT AND POLICY CHECKS');
+  F.forEach(x => L.push('  [' + ({ ok: 'DONE', out: 'OUTSTANDING', warn: 'CHECK', apply: 'APPLIES' }[x.lvl]) + '] ' + x.text + (x.ref ? ' (' + x.ref + ')' : '')));
+  return L.join('\n');
+}
+
+
+/* ---------- template workflow ---------- */
+const ROLES = { victim: 'Victim', other: 'Suspect / other party', child: 'Child', witness: 'Witness', otherp: 'Other' };
+const blankPerson = role => ({ first: '', last: '', dob: '', role, phone: '', rel: '', present: '', fa: { own: false, present: false, inv: false } });
+const T0 = () => ({
+  job: { cad: '', date: '', time: '', addr: '', officers: '', cadText: '' },
+  relD: '',
+  fvir: { obs: '', wit: '' },
+  people: [blankPerson('victim'), blankPerson('other')],
+  narrative: '',
+  risk: { kidsD: '', fa: '', faOther: '', faLic: '', faD: '', faSz: '', faAuth: { b62: false, e62: false, s14: false, fa346: false, oth: false }, faGr: { a: false, b: false, c: false, d: false }, fa347: false, faOthT: '', faFrom: '', faItems: '', faTold: false, faRcpt: false, faRcptNo: '', faIr: '', faNoWhy: '' },
+  act: { entrySO: '', entryWhy: '', entrySO133: '', boNum: '', br: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, poNum: '', poHrs: '72', poSrvDate: '', poSrvTime: '', rptNo: false, crisis: false, r: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, reasons: '', poNotes: '', advice: '', other: '' },
+  fvi: fviBlank(),
+  text: '', edited: false
+});
+/* FV information: question wording and options as they appear in the OneForce Core FV Information tab */
+const FVI = [
+  { k: 'ever', sec: '', miss: 'violence ever experienced', q: 'Detail the violence EVER experienced in this relationship', out: 'Violence ever experienced in this relationship', items: [
+    'FV ever been reported to Police previously', 'Victim ever been choked / strangled / suffocated', 'Victim ever been assaulted / hurt', 'Weapons / objects ever been used',
+    'A child / dependant ever been hurt', 'A family pet / animal ever been hurt', 'Victim ever been threatened', 'A child / dependant ever been threatened',
+    'Other family member ever been threatened', 'Another person ever been threatened'] },
+  { k: 'cc', sec: 'Coercion & Control', miss: 'coercion and control', q: 'What methods of coercion and control are being used?', out: 'Coercion and control', items: [
+    'Controls some / all of the things', 'Tracks / monitors / stalks / harasses', 'Verbally abuses / demeans / gaslights', 'Is excessively jealous',
+    'Isolates from family / friends', 'Unwanted sexual behaviours', 'Creates conflict over children', 'Financial control / conflict',
+    'Culture / religion conflict', 'Suspect might kill themself', 'Suspect might injure themself'] },
+  { k: 'risk', sec: 'Risk Identifiers', miss: 'risk identifiers', q: 'Which of these have changed or happened in the last 12-18 months?', out: 'Risk identifiers (changed or happened in the last 12-18 months)', items: [
+    'Pregnancy', 'Recent birth', 'Alcohol issues', 'Drug issues', 'Mental health issues', 'Other health issues', 'Separation', 'Attempts to separate',
+    'Happening more often', 'Getting worse'] },
+  { k: 'fear', sec: 'Causes for Fear & Safety', miss: 'causes for fear and safety', q: 'What is the victim scared of, or fears might happen?', out: 'Causes for fear and safety', items: [
+    'Victim might be killed', 'Child / children might be killed', 'Victim might be injured', 'Child / children might be injured', 'Suspect has access to firearms'] }
+];
+const fviBlank = () => ({ now: '', nowD: '', ever: { sel: {}, det: {}, none: false }, cc: { sel: {}, det: {}, none: false }, risk: { sel: {}, det: {}, none: false }, fear: { sel: {}, det: {}, none: false } });
+let T = T0();
+let tStep = 0;
+let tOpenedFrom = null;
+
+
+const getPath = path => path.split('.').reduce((o, k) => (o == null ? o : o[k]), T);
+function setPath(path, v) { const ks = path.split('.'); const last = ks.pop(); const o = ks.reduce((a, k) => a[k], T); o[last] = v; }
+const fid = bind => 'tf-' + bind.replace(/\./g, '-');
+function fld(label, bind, o = {}) {
+  const id = fid(bind), v = getPath(bind) || '';
+  let ctl;
+  if (o.area) ctl = '<textarea id="' + id + '" data-bind="' + bind + '" rows="' + (o.rows || 3) + '">' + esc(v) + '</textarea>';
+  else if (o.select) ctl = '<select id="' + id + '" data-bind="' + bind + '">' + Object.entries(o.select).map(([k, l]) => '<option value="' + k + '"' + (v === k ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>';
+  else ctl = '<input id="' + id + '" data-bind="' + bind + '" type="' + (o.type || 'text') + '" value="' + esc(v) + '" autocomplete="off"' + (o.attrs || '') + '>';
+  return '<div class="fld"><label class="l" for="' + id + '">' + esc(label) + (o.req ? ' <span class="req" aria-hidden="true">*</span>' : '') + '</label>' + (o.hint ? '<span class="h">' + esc(o.hint) + '</span>' : '') + ctl + '</div>';
+}
+
+/* Police order restraints: clause wording as supplied; *VARIABLES* become fill-in boxes */
+/* Order clauses: wording as supplied for police orders; *VARIABLES* become fill-in boxes.
+   key 'r' = restraints of a police order being issued; key 'br' = conditions breached (FVRO or police order). */
+function restraintPane(key, title, hint) {
+  const r = T.act[key];
+  const id = k => key + '-' + k;
+  const box = k => '<input type="checkbox" id="rc-' + id(k) + '" data-bind="act.' + key + '.' + k + '"' + (r[k] ? ' checked' : '') + ' aria-labelledby="rt-' + id(k) + '">';
+  const inl = (k, auto, cls, label, num) => '<input class="inl' + (cls ? ' ' + cls : '') + '" id="ri-' + id(k) + '" data-bind="act.' + key + '.' + k + '" data-auto="' + key + ':' + auto + '" value="' + esc(r[k]) + '" aria-label="' + label + '"' + (num ? ' inputmode="numeric"' : '') + ' autocomplete="off">';
+  const row = (k, n, html) => '<div class="rrow' + (r[k] ? ' on' : '') + '">' + box(k) + '<div class="rtext" id="rt-' + id(k) + '"><b>' + n + '</b>' + html + '</div></div>';
+  const custom = (k, tk, n) => '<div class="rrow' + (r[k] ? ' on' : '') + '">' + box(k) + '<div class="rtext" id="rt-' + id(k) + '"><b>' + n + '</b>Custom clause<textarea id="ri-' + id(tk) + '" data-bind="act.' + key + '.' + tk + '" data-auto="' + key + ':' + k + '" aria-label="Custom clause wording" rows="2">' + esc(r[tk]) + '</textarea></div></div>';
+  return '<fieldset class="fld"><legend class="l">' + esc(title) + ' <span class="req" aria-hidden="true">*</span></legend><span class="h">' + esc(hint) + '</span><div class="rlist">' +
+    row('c1', 1, 'communicate, or attempt to communicate, by whatever means with the person protected by this order,') +
+    row('c2', 2, 'enter or remain upon ' + inl('c2addr', 'c2', 'addr', 'Address', false) + ', or any other premises where the person protected lives or works, or be within ' + inl('c2m', 'c2', '', 'Metres from premises boundary', true) + ' metres of the nearest external boundary of such premises unless in company with Police,') +
+    row('c3', 3, 'approach or remain within ' + inl('c3m', 'c3', '', 'Metres from the person protected', true) + ' metres of the person protected unless in company with Police,') +
+    row('c4', 4, 'cause or allow any other person to engage in conduct of the type referred to in any of the preceding paragraphs of this order,') +
+    custom('x1', 'x1t', 5) + custom('x2', 'x2t', 6) + custom('x3', 'x3t', 7) +
+    '</div></fieldset>';
+}
+function restraintLines(key) {
+  const r = T.act[key], out = [];
+  const v = (x, ph) => (String(x || '').trim() || ph);
+  if (r.c1) out.push('communicate, or attempt to communicate, by whatever means with the person protected by this order,');
+  if (r.c2) out.push('enter or remain upon ' + v(r.c2addr, '[address]') + ', or any other premises where the person protected lives or works, or be within ' + v(r.c2m, '[number]') + ' metres of the nearest external boundary of such premises unless in company with Police,');
+  if (r.c3) out.push('approach or remain within ' + v(r.c3m, '[number]') + ' metres of the person protected unless in company with Police,');
+  if (r.c4) out.push('cause or allow any other person to engage in conduct of the type referred to in any of the preceding paragraphs of this order,');
+  for (const [k, tk] of [['x1', 'x1t'], ['x2', 'x2t'], ['x3', 'x3t']]) if (r[k]) out.push(v(r[tk], '[custom clause]'));
+  return out;
+}
+function restraintMissing(key, noneLabel, itemLabel) {
+  const r = T.act[key], m = [];
+  if (!(r.c1 || r.c2 || r.c3 || r.c4 || r.x1 || r.x2 || r.x3)) m.push(noneLabel);
+  if (r.c2 && !r.c2addr.trim()) m.push(itemLabel + ' 2: address');
+  if (r.c2 && !r.c2m.trim()) m.push(itemLabel + ' 2: metres');
+  if (r.c3 && !r.c3m.trim()) m.push(itemLabel + ' 3: metres');
+  [['x1', 'x1t', 5], ['x2', 'x2t', 6], ['x3', 'x3t', 7]].forEach(([k, tk, n]) => { if (r[k] && !r[tk].trim()) m.push(itemLabel + ' ' + n + ': wording'); });
+  return m;
+}
+
+
+/* firearms: who owns, has present or is involved, and any seizure (Restraining Orders Act 1997; Firearms Act 2024 s 346 as summarised in 28 Weeks V17.0) */
+const nameOf = x => [x.first.trim(), x.last.trim()].filter(Boolean).join(' ') || 'Unnamed person';
+const FA_AUTH = [
+  { k: 'b62', ref: 'ROA s 62B(2)(c)', label: 'Weapon found on the premises or on a person, reasonably suspected to have been used, or that may be used, to commit family violence',
+    txt: 's 62B(2)(c) Restraining Orders Act 1997, being a weapon reasonably suspected to have been used, or that may be used, to commit family violence' },
+  { k: 'e62', ref: 'ROA s 62E(1)', label: 'Person bound by an FVRO or VRO did not give up firearm items or firearms authorisations as s 14(2) requires',
+    txt: 's 62E(1) Restraining Orders Act 1997, the person bound by an FVRO or VRO having not given up firearm items or firearms authorisations as required by s 14(2)' },
+  { k: 's14', ref: 'ROA s 14(2)', label: 'Given up to police by the person bound by an FVRO or VRO',
+    txt: 's 14(2) Restraining Orders Act 1997, given up by the person bound by an FVRO or VRO' },
+  { k: 'fa346', ref: 'Firearms Act s 346', label: 'Seizing a firearm in certain circumstances (for example, with a police order)',
+    txt: 's 346 Firearms Act 2024' },
+  { k: 'oth', ref: '', label: 'Other authority', txt: '' }
+];
+const FA_GR = [
+  { k: 'a', label: 'The person is a disqualified person (for example, bound by an FVRO or VRO)' },
+  { k: 'b', label: 'Possessed or used in contravention of a condition of a firearm authority' },
+  { k: 'c', label: 'Possession may result in harm to any person or a threat to public safety' },
+  { k: 'd', label: 'The person is not, at the time, a fit and proper person to possess it' }
+];
+function faYn(key, label, req) {
+  const v = T.risk[key];
+  const opt = (val, txt) => '<label class="' + (v === val ? 'on' : '') + '"><input type="radio" name="r-' + key + '" id="r-' + key + '-' + val + '" data-bind="risk.' + key + '" value="' + val + '"' + (v === val ? ' checked' : '') + '> ' + txt + '</label>';
+  return '<fieldset class="fld"><legend class="l">' + esc(label) + (req ? ' <span class="req" aria-hidden="true">*</span>' : '') + '</legend><div class="yn">' + opt('yes', 'Yes') + opt('no', 'No') + '</div></fieldset>';
+}
+function faPane(noHead) {
+  const R = T.risk;
+  let h = (noHead ? '' : '<h4 class="fa-h">Firearms</h4>') + faYn('fa', 'Firearms owned, present or involved', true);
+  if (R.fa !== 'yes') return h;
+  const rows = T.people.map((x, i) => ({ x, i })).filter(({ x }) => x.first.trim() || x.last.trim());
+  const cols = [['own', 'Owns'], ['present', 'Present'], ['inv', 'Involved']];
+  h += '<div class="fld"><span class="l">Who</span><span class="h">Tick each that applies to each person.</span>' + (rows.length
+    ? '<div class="fa-wrap"><table class="fa-t"><thead><tr><th scope="col">Person</th>' + cols.map(c => '<th scope="col">' + c[1] + '</th>').join('') + '</tr></thead><tbody>' +
+      rows.map(({ x, i }) => '<tr><th scope="row">' + esc(nameOf(x)) + '<span>' + esc(ROLES[x.role]) + '</span></th>' +
+        cols.map(([k, l]) => '<td><input type="checkbox" id="fa-' + i + '-' + k + '" data-bind="people.' + i + '.fa.' + k + '" aria-label="' + esc(nameOf(x)) + ': ' + l.toLowerCase() + '"' + (x.fa && x.fa[k] ? ' checked' : '') + '></td>').join('') + '</tr>').join('') +
+      '</tbody></table></div>'
+    : '<p class="h" style="margin:0">Add people in the Persons step to tick them here.</p>') + '</div>';
+  h += fld('Other person(s) not listed', 'risk.faOther', { hint: 'Name, and whether they own, have present or are involved with a firearm.' });
+  h += fld('Firearms licence or authorisation', 'risk.faLic', { hint: 'Holder, licence type and number.' });
+  h += fld('Firearm details', 'risk.faD', { area: true, rows: 3, hint: 'Number, type, make and serial numbers, and where they were located.' });
+  h += faYn('faSz', 'Firearms, ammunition or authorisations seized?', true);
+  if (R.faSz === 'yes') {
+    h += '<fieldset class="fld"><legend class="l">Authority for the seizure <span class="req" aria-hidden="true">*</span></legend><div class="chk-list">';
+    for (const a of FA_AUTH) {
+      h += chk('risk.faAuth.' + a.k, a.label + (a.ref ? ' (' + a.ref + ')' : ''), true);
+      if (a.k === 'fa346' && R.faAuth.fa346) {
+        h += '<div class="fa-sub"><span class="h">Ground(s) for the s 346 seizure</span>' + FA_GR.map(g => chk('risk.faGr.' + g.k, g.label)).join('') +
+          chk('risk.fa347', 'Entered a place without a warrant (s 347): written report to the Commissioner in the approved form (s 347(6))') + '</div>';
+      }
+      if (a.k === 'oth' && R.faAuth.oth) h += '<div class="fa-sub">' + fld('Other authority', 'risk.faOthT', { hint: 'Act and section.' }) + '</div>';
+    }
+    h += '</div></fieldset>';
+    const sel = { '': 'Select…' }; rows.forEach(({ x, i }) => { sel['p' + i] = nameOf(x) + ' (' + ROLES[x.role].toLowerCase() + ')'; });
+    h += fld('Seized from', 'risk.faFrom', { select: sel });
+    h += fld('Items seized', 'risk.faItems', { area: true, rows: 3, req: true, hint: 'Number, type, make and serial numbers; ammunition; licence cards or other authorisations.' });
+    h += '<div class="chk-list">' + (R.faAuth.b62 ? chk('risk.faTold', 'Person told where the weapon will be taken (s 62B(5))') : '') +
+      chk('risk.faRcpt', 'Receipt issued', true) + '</div>';
+    if (R.faRcpt) h += fld('Receipt number', 'risk.faRcptNo');
+    h += fld('IR number', 'risk.faIr', { hint: 'DDMMYYxxxx*****: date, 24-hour time, then the officer’s 5-digit PD number (15 digits).', attrs: ' inputmode="numeric" maxlength="15" pattern="[0-9]{15}"' });
+  }
+  if (R.faSz === 'no') h += fld('Reason firearms were not seized', 'risk.faNoWhy', { area: true, rows: 2, req: true, hint: 'For example: firearms already in police possession, or why seizure was not warranted.' });
+  return h;
+}
+/* IR number: DDMMYY + HHMM (24-hour) + 5-digit PD number */
+function irValid(v) {
+  v = String(v).replace(/\s/g, '');
+  if (!/^\d{15}$/.test(v)) return false;
+  const d = +v.slice(0, 2), m = +v.slice(2, 4), hh = +v.slice(6, 8), mi = +v.slice(8, 10);
+  return d >= 1 && d <= 31 && m >= 1 && m <= 12 && hh <= 23 && mi <= 59;
+}
+const faFromName = () => { const R = T.risk; if (!R.faFrom) return ''; const x = T.people[+R.faFrom.slice(1)]; return x ? nameOf(x) : ''; };
+function faAuthText() {
+  const R = T.risk;
+  const parts = FA_AUTH.filter(a => R.faAuth[a.k]).map(a => {
+    if (a.k === 'oth') return R.faOthT.trim() || '[other authority]';
+    if (a.k === 'fa346') { const g = FA_GR.filter(x => R.faGr[x.k]).map(x => lc(x.label)); return a.txt + (g.length ? ', on the ground that ' + g.join('; ') : ''); }
+    return a.txt;
+  });
+  return parts.join('; and ');
+}
+/* one-line seizure statement for POSITIVE POLICE ACTIONS / Police actions taken */
+const FA_SHORT = { b62: 's62B(2)(c) ROA', e62: 's62E(1) ROA', s14: 's14(2) ROA' };
+const FA_GR_SHORT = { a: 'disqualified person', b: 'breach of a firearm authority condition', c: 'risk of harm or threat to public safety', d: 'not a fit and proper person' };
+function faAuthShort() {
+  const R = T.risk;
+  return FA_AUTH.filter(a => R.faAuth[a.k]).map(a => {
+    if (a.k === 'oth') return R.faOthT.trim() || '[other authority]';
+    if (a.k === 'fa346') { const g = FA_GR.filter(x => R.faGr[x.k]).map(x => FA_GR_SHORT[x.k]); return 's346 FA' + (g.length ? ' (' + g.join('; ') + ')' : ''); }
+    return FA_SHORT[a.k];
+  }).join(' and ');
+}
+function faSeizeLine() {
+  const R = T.risk;
+  if (R.fa !== 'yes' || R.faSz !== 'yes') return '';
+  const who = faFromName(), auth = faAuthShort();
+  const givenUp = R.faAuth.s14 && FA_AUTH.filter(a => R.faAuth[a.k]).length === 1;
+  return givenUp ? 'Firearms given up' + (who ? ' by ' + who : '') + ' under ' + auth + '.' : 'Firearms seized' + (who ? ' from ' + who : '') + (auth ? ' under ' + auth : '') + '.';
+}
+function faLines() {
+  const R = T.risk;
+  if (R.fa === 'no') return ['Nil'];
+  if (R.fa !== 'yes') return [];
+  const out = [];
+  T.people.forEach(x => {
+    const f = x.fa || {};
+    const parts = [f.own && 'owns firearm(s)', f.present && 'firearm present', f.inv && 'firearm involved'].filter(Boolean);
+    if (parts.length) out.push(nameOf(x) + ': ' + parts.join('; ') + '.');
+  });
+  if (R.faOther.trim()) out.push('Other: ' + sentence(R.faOther));
+  if (R.faLic.trim()) out.push('Licence / authorisation: ' + sentence(R.faLic));
+  if (R.faD.trim()) out.push('Details: ' + sentence(R.faD));
+  if (R.faSz === 'yes') {
+    out.push(faSeizeLine());
+    if (R.faItems.trim()) out.push('Items seized: ' + sentence(R.faItems));
+    const done = [R.faAuth.b62 && R.faTold ? (faFromName() || 'The person') + ' was told where the weapon will be taken (s62B(5) ROA).' : '',
+      R.faAuth.fa346 && R.fa347 ? 'Place entered without a warrant (s347 FA); written report to the Commissioner (s347(6) FA).' : '',
+      R.faRcpt ? 'Receipt issued' + (R.faRcptNo.trim() ? ', number ' + R.faRcptNo.trim() : '') + '.' : '', R.faIr.trim() ? 'IR number: ' + R.faIr.replace(/\s/g, '') + '.' : ''].filter(Boolean);
+    if (done.length) out.push(done.join(' '));
+  }
+  if (R.faSz === 'no') out.push('Firearms not seized.' + (R.faNoWhy.trim() ? ' ' + sentence(R.faNoWhy) : ''));
+  return out.length ? out : ['Yes.'];
+}
+const isFvirFmt = () => effKey(S) === 'fvir';
+const isCadFmt = () => effKey(S) === 'cad';
+
+function paneJob() {
+  return '<h3>Job details</h3>' +
+    fld('CAD job number', 'job.cad', { req: true }) +
+    '<div class="grid2">' + fld('Date attended', 'job.date', { type: 'date', req: true }) + fld('Time attended', 'job.time', { type: 'time', req: true }) + '</div>' +
+    fld('Location', 'job.addr', { req: true }) +
+    fld('Attending officers', 'job.officers', { area: true, rows: 2, req: true, hint: 'Names and regimental numbers.' }) +
+    fld('Reason for attending / CAD text states', 'job.cadText', { area: true, rows: 3, req: isFvirFmt(), hint: 'Copy the CAD text or summarise why police attended.' });
+}
+function panePeople() {
+  return '<h3>Persons involved</h3><p class="h" style="margin:0;color:var(--ink-3);font-size:14px">The generated text refers to each person by first name.' + (isCadFmt() ? ' A CAD write-off needs the full name and date of birth of the victim and the other party.' : '') + '</p>' +
+    T.people.map((x, i) => '<div class="person"><div class="person-h"><span>Person ' + (i + 1) + '</span>' + (T.people.length > 1 ? '<button class="btn sm" type="button" data-rm="' + i + '">Remove</button>' : '') + '</div>' +
+      '<div class="grid2">' + fld('First name', 'people.' + i + '.first', { req: i === 0 }) + fld('Surname', 'people.' + i + '.last') +
+      fld('Date of birth', 'people.' + i + '.dob', { type: 'date' }) + fld('Role', 'people.' + i + '.role', { select: ROLES }) + '</div>' +
+      (x.role === 'child' ? '<div class="grid2">' + fld('Relationship to the parties', 'people.' + i + '.rel', { hint: 'For example: son of the victim and the suspect.' }) +
+        fld('Present at this incident', 'people.' + i + '.present', { select: { '': 'Select…', yes: 'Yes', no: 'No' } }) + '</div>' : '') +
+      fld('Contact details', 'people.' + i + '.phone', { hint: 'Phone or other contact.' }) + '</div>').join('') +
+    '<div><button class="btn" type="button" data-add="1">Add person</button></div>' +
+    (kidsAny() ? fld('Children: where they were and what they saw, heard or experienced', 'risk.kidsD', { area: true, rows: 3 }) : '');
+}
+function paneNarr() {
+  const names = T.people.filter(x => x.first.trim()).map(x => '<span class="chip-n">' + esc(x.first.trim()) + '</span>').join('');
+  const off = S.offence === 'yes'
+    ? '<div class="ro"><b>Offence(s) from the checklist</b>' + (S.offences.length ? '<ul>' + S.offences.map(o => '<li>' + esc(offenceText(o)) + '</li>').join('') + '</ul>' : '<p style="margin:6px 0 0">None selected. Add them in the checklist.</p>') + '</div>'
+    : '';
+  const head = '<h3>Narrative</h3>' +
+    fld('Describe the relationship', 'relD', { area: true, rows: 3, req: isCadFmt(), hint: 'How long together, living arrangements, and what the relationship is like.' }) +
+    (names ? '<div class="chips">Names: ' + names + '</div>' : '') + off;
+  if (isFvirFmt()) return head +
+    fld('Observations', 'fvir.obs', { area: true, rows: 6, req: true, hint: 'What police saw and heard: demeanour, injuries, the scene, any damage. Third person, first names.' }) +
+    fld('Information received', 'narrative', { area: true, rows: 10, req: true, hint: 'What each person told police. Third person, first names.' }) +
+    fld('Witnesses spoken to', 'fvir.wit', { area: true, rows: 4, hint: 'Who police spoke to and what they said. People given the Witness role are listed in the FVIR text.' });
+  return head +
+    fld('Details of incident', 'narrative', { area: true, rows: 14, req: true, hint: 'Third person. Refer to people by first name. Cover what was reported, what police saw and heard, and what each person said.' });
+}
+function paneFvi() {
+  const F = T.fvi;
+  const radio = (val, txt) => '<label class="' + (F.now === val ? 'on' : '') + '"><input type="radio" name="fvi-now" id="fvi-now-' + val + '" data-bind="fvi.now" value="' + val + '"' + (F.now === val ? ' checked' : '') + '> ' + txt + '</label>';
+  let h = '<h3>FV information</h3>';
+  h += '<fieldset class="fld fvi"><legend class="l"><span class="fvi-sec">Violence or Threat of Violence</span>Has there been any violence or threats of violence at this incident? <span class="req" aria-hidden="true">*</span></legend><div class="yn">' + radio('yes', 'Yes') + radio('no', 'No') + '</div></fieldset>';
+  if (F.now === 'yes') h += fld('Details', 'fvi.nowD', { area: true, rows: 2, hint: 'What violence or threats, by whom, towards whom.' });
+  for (const g of FVI) {
+    const G = F[g.k];
+    h += '<fieldset class="fld fvi"><legend class="l">' + (g.sec ? '<span class="fvi-sec">' + esc(g.sec) + '</span>' : '') + esc(g.q) + ' <span class="req" aria-hidden="true">*</span></legend><div class="chk-list">';
+    g.items.forEach((t, i) => {
+      const id = 'fvi-' + g.k + '-' + i, on = !!G.sel[i];
+      h += '<label class="chk-line" for="' + id + '"><input type="checkbox" id="' + id + '" data-fvi="' + g.k + ':' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(t) + '</span></label>';
+      if (on) h += '<textarea class="fvi-det" id="fvid-' + g.k + '-' + i + '" data-bind="fvi.' + g.k + '.det.' + i + '" rows="2" aria-label="Details: ' + esc(t) + '" placeholder="Details (optional)">' + esc(G.det[i] || '') + '</textarea>';
+    });
+    h += '<label class="chk-line" for="fvi-' + g.k + '-none"><input type="checkbox" id="fvi-' + g.k + '-none" data-fvi="' + g.k + ':none"' + (G.none ? ' checked' : '') + '><span>None identified or reported</span></label>';
+    h += '</div></fieldset>';
+  }
+  return h;
+}
+function fviLines() {
+  const F = T.fvi, L = [];
+  if (F.now === 'yes') L.push('Violence or threats of violence at this incident' + (F.nowD.trim() ? ': ' + sentence(F.nowD) : '.'));
+  for (const g of FVI) {
+    const G = F[g.k];
+    const picked = g.items.map((t, i) => ({ t, i })).filter(x => G.sel[x.i]);
+    if (!picked.length) continue;
+    L.push(g.out + ':', ...picked.map(x => '- ' + x.t + '.' + (String(G.det[x.i] || '').trim() ? ' ' + sentence(G.det[x.i]) : '')));
+  }
+  return L;
+}
+function paneFa() {
+  return '<h3>Firearms</h3>' + faPane(true);
+}
+const victimOf = () => T.people.find(x => x.role === 'victim' && (x.first.trim() || x.last.trim()));
+const victimFull = () => { const v = victimOf(); return v ? nameOf(v) : '[victim name]'; };
+const STD_REASON = () => 'No safety concerns held for ' + victimFull() + ' and/or children.';
+const reasonText = () => (T.act.reasons.trim() ? sentence(T.act.reasons) : S.safety === 'no' ? STD_REASON() : '');
+function chk(bind, label, rr) {
+  const id = fid(bind);
+  return '<label class="chk-line" for="' + id + '"><input type="checkbox" id="' + id + '" data-bind="' + bind + '"' + (rr ? ' data-rr="1"' : '') + (getPath(bind) ? ' checked' : '') + '><span>' + esc(label) + '</span></label>';
+}
+function paneAct() {
+  const ro = [];
+  if (S.incident) ro.push('<li>Incident type: ' + esc(({ fvro: 'breach of family violence restraining order', po: 'breach of police order', other: 'other family violence incident' })[S.incident]) + '</li>');
+  ro.push('<li>Entry to premises: ' + (anyEntry(S) ? esc(ENTRY.filter(e => S.entry[e.v]).map(e => e.ref).join(', ')) + (S.entry.roa62B ? (S.entryMode === 'approved' ? '; s 62B with senior officer approval' : S.entryMode === 'urgent' ? '; s 62B urgent entry' : '; s 62B approval not recorded') : '') : 'none recorded') + '</li>');
+  if (inScope(S)) ro.push('<li>FVIR triggers: ' + (ftrAny(S) ? esc(ftrList(S).join('; ').toLowerCase()) : S.ftr.none ? 'none apply' : 'not answered') + '</li>');
+  if (s62Show(S)) {
+    ro.push('<li>Safety concerns held for the victim and/or children: ' + (S.safety ? yn(S.safety).toLowerCase() : 'not answered') + '</li>');
+    ro.push('<li>Action taken (s 62C): ' + (S.act62C ? ACT_SHORT[S.act62C] : 'not yet recorded') + '</li>');
+    ro.push('<li>s 30B matters considered: ' + count(S.po30b) + ' of ' + PO_30B.length + '</li>');
+  }
+  let h = '<h3>Actions and referrals</h3><div class="ro"><b>From the checklist</b><ul>' + ro.join('') + '</ul></div>';
+  if (S.entry.roa62B && S.entryMode === 'approved') h += fld('Senior officer who approved the s 62B entry', 'act.entrySO', { req: true, hint: 'Rank, name and regimental number (s 62D).' });
+  if (S.entry.roa62B && S.entryMode === 'urgent') h += fld('Why approval could not be sought before the s 62B entry', 'act.entryWhy', { area: true, rows: 3, req: true, hint: 'Why entry was urgent and remote communication could not be used to seek senior officer approval (s 62B(1a)).' });
+  if (S.entry.cia133b) h += fld('Senior officer who gave written approval for the s 133(3) entry', 'act.entrySO133', { req: true, hint: 'Rank, name and regimental number (s 133(4)(b)).' });
+  if (isBreach(S)) h += fld(S.incident === 'fvro' ? 'FVRO number' : 'Police order number (order breached)', 'act.boNum', { req: true }) + restraintPane('br', 'Condition(s) breached', 'Tick each condition of the order that was breached. Typing in a box ticks its condition.');
+  if (s62Show(S) && S.act62C === 'reasons') {
+    h += fld('Reason an FVRO or police order was not sought', 'act.reasons', { area: true, rows: 4, req: S.safety !== 'no', hint: 's 62C(c) written record. No safety concerns is the primary reason for not issuing a police order.' + (S.safety === 'no' ? ' Leave blank to use the standard wording.' : '') }) +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm" type="button" data-stdreason="1">Insert standard wording</button><span class="out-hint">No safety concerns held for &lt;victim name&gt; and/or children.</span></div>';
+  }
+  if (poIssued(S)) {
+    h += fld('Police order number', 'act.poNum', { req: true }) +
+      '<div class="grid2">' + fld('Duration (hours)', 'act.poHrs', { type: 'number', hint: '72 or fewer. Runs from service (s 30F).' }) + '<span></span>' +
+      fld('Served: date', 'act.poSrvDate', { type: 'date' }) + fld('Served: time', 'act.poSrvTime', { type: 'time' }) + '</div>' +
+      restraintPane('r', 'Police order restraints', 'Tick each restraint in the order. Typing in a box ticks its restraint.');
+  }
+  if (s62Show(S) && S.act62C && S.act62C !== 'reasons') h += fld(S.act62C === 'po' ? 'Police order notes' : 'Application notes', 'act.poNotes', { area: true, rows: 3, hint: 'Optional. Terms, service or other detail about the action taken.' });
+  if (fam(S)) h += '<fieldset class="fld"><legend class="l">Aftercare</legend><div class="chk-list">' +
+    chk('act.rptNo', 'Report number given to the victim (Police Act 1892 s 135)') +
+    (kidsExp(S) ? chk('act.crisis', 'Crisis Care contacted (9223 1111 or 1800 199 008) to initiate DCP action for the children') : '') +
+    '</div></fieldset>';
+  h += fld('Advice given', 'act.advice', { area: true, rows: 3 });
+  h += fld('Other actions', 'act.other', { area: true, rows: 2 });
+  return h;
+}
+function missingList() {
+  const m = [];
+  if (!T.job.cad.trim()) m.push('CAD job number');
+  if (!T.job.date) m.push('Date attended');
+  if (!T.job.time) m.push('Time attended');
+  if (!T.job.addr.trim()) m.push('Location');
+  if (!T.job.officers.trim()) m.push('Attending officers');
+  if (!T.people.some(x => x.first.trim())) m.push('A person’s first name');
+  if (isCadFmt()) {
+    for (const [r, lab] of [['victim', 'Victim'], ['other', 'Other party']]) {
+      const x = T.people.find(p => p.role === r && (p.first.trim() || p.last.trim()));
+      if (!x) { m.push(lab + ': full name and date of birth'); continue; }
+      if (!x.first.trim()) m.push(lab + ': first name');
+      if (!x.last.trim()) m.push(lab + ': surname');
+      if (!x.dob) m.push(lab + ': date of birth');
+    }
+    if (!T.relD.trim()) m.push('Relationship description');
+  }
+  if (S.entry.roa62B && S.entryMode === 'approved' && !T.act.entrySO.trim()) m.push('s 62B approving senior officer');
+  if (S.entry.roa62B && S.entryMode === 'urgent' && !T.act.entryWhy.trim()) m.push('s 62B urgent entry reason');
+  if (S.entry.cia133b && !T.act.entrySO133.trim()) m.push('s 133 approving senior officer');
+  if (offYes(S) && !S.offences.length) m.push('Offence(s)');
+  if (offYes(S)) m.push(...offenceIssues(S));
+  if (isBreach(S) && !T.act.boNum.trim()) m.push(S.incident === 'fvro' ? 'FVRO number' : 'Breached police order number');
+  if (isFvirFmt() && !T.job.cadText.trim()) m.push('Reason for attending / CAD text');
+  if (!T.risk.fa) m.push('Firearms owned, present or involved');
+  if (T.risk.fa === 'yes') {
+    const R = T.risk;
+    if (!R.faSz) m.push('Firearms: seized or not');
+    if (R.faSz === 'yes') {
+      if (!any(R.faAuth)) m.push('Firearms: seizure authority');
+      if (R.faAuth.fa346 && !any(R.faGr)) m.push('Firearms: s 346 ground');
+      if (R.faAuth.oth && !R.faOthT.trim()) m.push('Firearms: other authority');
+      if (!R.faItems.trim()) m.push('Firearms: items seized');
+      if (R.faIr.trim() && !irValid(R.faIr)) m.push('Firearms: IR number format (DDMMYYxxxx*****)');
+    }
+    if (R.faSz === 'no' && !R.faNoWhy.trim()) m.push('Firearms: reason not seized');
+  }
+  if (isFvirFmt() && !T.fvir.obs.trim()) m.push('Observations');
+  if (isFvirFmt()) {
+    if (!T.fvi.now) m.push('FV information: violence or threats at this incident');
+    for (const g of FVI) if (!T.fvi[g.k].none && !any(T.fvi[g.k].sel)) m.push('FV information: ' + g.miss);
+  }
+  if (!T.narrative.trim()) m.push(isFvirFmt() ? 'Information received' : 'Details of incident');
+  if (s62Show(S) && S.act62C === 'reasons' && !reasonText()) m.push('Reason an FVRO or police order was not sought');
+  if (kidsExp(S) && !kidsOf().length) m.push('Child(ren) in the Persons step');
+  if (isCadFmt() && !actionLines(S, true).length) m.push('Police actions taken');
+  if (poIssued(S) && !T.act.poNum.trim()) m.push('Police order number');
+  if (poIssued(S)) m.push(...restraintMissing('r', 'Police order restraints', 'Restraint'));
+  if (isBreach(S)) m.push(...restraintMissing('br', 'Condition(s) breached', 'Condition'));
+  return m;
+}
+function paneReview() {
+  if (!T.edited) T.text = genText();
+  const m = missingList();
+  const outN = flags(S).filter(x => x.lvl === 'out').length;
+  let h = '<h3>Review and copy</h3>';
+  if (m.length || outN) h += '<div class="ro"><b>Still to complete</b><div class="miss" style="margin-top:6px">' + m.map(x => '<span class="pill out">' + esc(x) + '</span>').join('') + (outN ? '<span class="pill warn">' + outN + ' check' + (outN > 1 ? 's' : '') + ' outstanding</span>' : '') + '</div></div>';
+  else h += '<div class="ro"><b>All required fields complete.</b></div>';
+  h += '<div class="fld"><label class="l" for="tplOut">Generated text</label><span class="h">Edit here if needed. Copy it into the ' + esc(OUT_NAME() || 'report') + '.</span><textarea id="tplOut" class="tpl-out" rows="18">' + esc(T.text) + '</textarea></div>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" id="tplCopy">Copy text</button>' + '<button class="btn" type="button" id="tplRebuild">Rebuild from fields</button><span class="out-hint">Rebuilding replaces any edits made here.</span>' + '</div>';
+  return h;
+}
+const STEPS = [
+  { n: 'Job details', p: paneJob }, { n: 'Persons', p: panePeople }, { n: 'Narrative', p: paneNarr },
+  { n: 'FV information', p: paneFvi, show: () => isFvirFmt() },
+  { n: 'Firearms', p: paneFa }, { n: 'Actions and referrals', p: paneAct }, { n: 'Review and copy', p: paneReview }
+];
+const steps = () => STEPS.filter(x => !x.show || x.show());
+
+function fmtDate(d) { if (!d) return ''; const [y, m, dd] = d.split('-'); return dd && m && y ? dd + '/' + m + '/' + y : d; }
+const fmtTime = x => (x ? x.replace(':', '') + ' hrs' : '');
+function sentence(x) { x = String(x || '').trim(); if (!x) return ''; return /[.!?]$/.test(x) ? x : x + '.'; }
+const lc = x => x.charAt(0).toLowerCase() + x.slice(1);
+function ageAt(dob, ref) {
+  if (!dob) return null;
+  const [y, m, d] = dob.split('-').map(Number);
+  const t = new Date(), r = ref ? ref.split('-').map(Number) : [t.getFullYear(), t.getMonth() + 1, t.getDate()];
+  let a = r[0] - y; if (r[1] < m || (r[1] === m && r[2] < d)) a--;
+  return a >= 0 ? a : null;
+}
+const personLine = x => {
+  const b = [nameOf(x)]; if (x.dob) b.push('DOB ' + fmtDate(x.dob));
+  if (x.role === 'child') { const a = ageAt(x.dob, T.job.date); if (a != null) b.push(a + (a === 1 ? ' year' : ' years')); }
+  if (x.phone.trim()) b.push(x.phone.trim()); return b.join(', ');
+};
+const kidsOf = () => T.people.filter(x => x.role === 'child' && (x.first.trim() || x.last.trim()));
+const childLine = x => personLine(x) + (String(x.rel || '').trim() ? ', ' + String(x.rel).trim().replace(/[.]$/, '') : '') + '.' + (x.present === 'yes' ? ' Present at this incident.' : x.present === 'no' ? ' Not present at this incident.' : '');
+const kidsPresent = () => kidsExp(S) || kidsOf().some(x => x.present === 'yes');
+const kidsAny = () => kidsPresent() || kidsOf().length > 0;
+function relLines(s) {
+  const L = [];
+  const v = T.people.find(x => x.role === 'victim' && x.first.trim()), o = T.people.find(x => x.role === 'other' && x.first.trim());
+  const pair = v && o ? v.first.trim() + ' and ' + o.first.trim() : 'The parties';
+  if (s.rel) L.push(pair + ': ' + lc(relLabel(s)) + ' (' + lc(CAT[cat(s)]) + ').');
+  if (T.relD.trim()) L.push(sentence(T.relD));
+  if (s.ftr.elder) L.push('Elder abuse identified.');
+  if (s.ftr.hbv) L.push('Honour based violence identified.');
+  if (s.ftr.alert) L.push('An alert states an FVIR is required.');
+  if (s.ftr.sfvo) L.push('Declared SFVO warning.');
+  const conduct = QDEF.fv.opts.filter(x => s.fv[x.v]).map(x => lc(x.label) + ' (' + sref(x.ref, 'ROA') + ')');
+  if (conduct.length) L.push('Conduct reported or observed: ' + conduct.join('; ') + '.');
+  const ex = QDEF.fvx.opts.filter(x => s.fvx[x.v]).map(x => lc(x.label));
+  if (ex.length) L.push('This included: ' + ex.join('; ') + '.');
+  return L;
+}
+function offenceLines(s) {
+  const L = [];
+  if (s.offence === 'yes' && s.offences.length) s.offences.forEach((o, i) => L.push((i + 1) + '. ' + offenceText(o)));
+  if (isBreach(s)) { L.push('Order breached: ' + (s.incident === 'fvro' ? 'family violence restraining order' : 'police order') + (T.act.boNum.trim() ? ', number ' + T.act.boNum.trim() : '') + '.'); const bl = restraintLines('br'); if (bl.length) L.push('Condition(s) breached:', ...bl.map((c, i) => (i + 1) + '. ' + c)); }
+  return L;
+}
+function actionLines(s, noReasons) {
+  const A = T.act, al = [];
+  if (anyEntry(s)) {
+    al.push('Police entered the premises under ' + ENTRY.filter(e => s.entry[e.v]).map(e => e.out).join(' and ') + '.');
+    if (s.entry.roa62B && s.entryMode === 'approved') al.push('Senior officer approval (s62D ROA): ' + (A.entrySO.trim() || '[senior officer]') + '.');
+    if (s.entry.roa62B && s.entryMode === 'urgent') al.push('Urgent entry without senior officer approval (s62B(1a) ROA): ' + (sentence(A.entryWhy) || '[reason].') + (s.entryRpt.done ? ' Reported to a senior officer (s62B(1b) ROA).' : ''));
+    if (s.entry.cia133b) al.push('Written senior officer approval (s133(4)(b) CIA): ' + (A.entrySO133.trim() || '[senior officer]') + '.');
+  }
+  if (s62Show(s)) {
+    if (s.safety === 'yes') al.push('Safety concerns held for the victim and/or children.');
+    else if (s.safety === 'no' && s.act62C !== 'reasons') al.push('No safety concerns held for the victim and/or children.');
+    const bound = T.people.find(x => x.role === 'other' && x.first.trim());
+    if (s.act62C === 'po') {
+      const hrs = String(A.poHrs || '').trim();
+      al.push('Police order issued' + (A.poNum.trim() ? ', number ' + A.poNum.trim() : '') + (hrs ? ', duration ' + hrs + ' hours' : '') + ' (s30A ROA).');
+      if (A.poSrvDate || A.poSrvTime) al.push('Police order served' + (bound ? ' on ' + bound.first.trim() : '') + (A.poSrvDate ? ' on ' + fmtDate(A.poSrvDate) : '') + (A.poSrvTime ? ' at ' + fmtTime(A.poSrvTime) : '') + '.');
+      const rl2 = restraintLines('r');
+      if (rl2.length) al.push('Restraints imposed' + (bound ? ' on ' + bound.first.trim() : '') + ' (s30C ROA):', ...rl2.map((c, i) => (i + 1) + '. ' + c));
+    }
+    if (s.act62C === 'tel') al.push('Telephone application made to an authorised magistrate (s18(1)(a) ROA).');
+    if (s.act62C === 'fvro') al.push('FVRO application made on the person’s behalf (s24A(1)(b) ROA).');
+    if (s.act62C === 'reasons' && !noReasons) al.push('Reason an FVRO or police order was not sought (s62C(c) ROA): ' + (reasonText() || '[reason]'));
+    const m = QDEF.po30b.opts.filter(x => s.po30b[x.v]).map(x => lc(x.label));
+    if (m.length) al.push('Matters considered (s30B ROA): ' + m.join('; ') + '.');
+    if (A.poNotes.trim() && s.act62C && s.act62C !== 'reasons') al.push(sentence(A.poNotes));
+  }
+  if (faSeizeLine()) al.push(faSeizeLine() + ' Items: ' + (sentence(T.risk.faItems) || '[items seized]'));
+  const vName = (victimOf() && victimOf().first.trim()) || 'the victim';
+  if (fam(s)) {
+    if (A.rptNo) al.push('Report number provided to ' + vName + ' (s135 Police Act).');
+    if (kidsExp(s) && A.crisis) al.push('Crisis Care contacted to initiate DCP action for the children.');
+  }
+  if (A.advice.trim()) al.push('Advice given: ' + sentence(A.advice));
+  if (A.other.trim()) al.push('Other actions: ' + sentence(A.other));
+  return al;
+}
+function overrideLine(s) {
+  return ovActive(s) && s.ov.to ? 'Officer override of the recommended outcome (' + OV_OPTS[recKey(s)] + '). Proceeding with: ' + OV_OPTS[s.ov.to] + '. Rationale: ' + sentence(s.ov.why) : '';
+}
+
+/* FVIR narrative format (headings as supplied) */
+function genFVIR() {
+  const s = S, J = T.job;
+  const sec = (head, items, empty) => {
+    const arr = items.map(x => String(x || '').trim()).filter(Boolean);
+    if (!arr.length) return head + ' ' + (empty || '[not entered]');
+    if (arr.length === 1 && !arr[0].includes('\n')) return head + ' ' + arr[0];
+    return head + '\n' + arr.join('\n');
+  };
+  const byRole = r => T.people.filter(x => x.role === r && (x.first.trim() || x.last.trim()));
+  const kids = [...kidsOf().map(childLine), sentence(T.risk.kidsD)];
+  const attend = [J.cad.trim() ? 'CAD job ' + J.cad.trim() + '.' : '', (J.date || J.time) ? 'Police attended' + (J.date ? ' on ' + fmtDate(J.date) : '') + (J.time ? ' at ' + fmtTime(J.time) : '') + '.' : '', J.officers.trim() ? 'Attending officers: ' + sentence(J.officers.trim().replace(/\s*\n\s*/g, '; ')) : ''].filter(Boolean).join(' ');
+  const obs = [sentence(T.fvir.obs)];
+  const wit = [...byRole('witness').map(personLine), T.fvir.wit.trim()];
+  const out = [
+    sec('VICTIM:', byRole('victim').map(personLine)),
+    sec('SUSPECT:', byRole('other').map(personLine)),
+    sec('CHILDREN PRESENT:', kids, 'Nil'),
+    sec('INCIDENT LOCATION:', [J.addr.trim()]),
+    sec('ALLEGED OFFENCES:', offenceLines(s), offYes(s) ? '' : 'Nil'),
+    sec('FIREARMS PRESENT/INVOLVED:', faLines()),
+    sec('REASON FOR ATTENDING/CAD TEXT STATES:', [T.job.cadText.trim(), attend]),
+    sec('FAMILY RELATIONSHIP:', relLines(s)),
+    ...(fviLines().length ? [sec('FV INFORMATION:', fviLines())] : []),
+    sec('OBSERVATIONS:', obs),
+    sec('INFORMATION RECEIVED:', [T.narrative.trim()]),
+    sec('WITNESSES SPOKEN TO:', wit, 'Nil'),
+    sec('POSITIVE POLICE ACTIONS:', actionLines(s), 'Nil')
+  ];
+  const ov = overrideLine(s);
+  if (ov) out.push(ov);
+  return out.join('\n\n');
+}
+
+function genText() {
+  if (isFvirFmt()) return genFVIR();
+  const s = S, k = effKey(s), L = [], J = T.job;
+  L.push(OUT_NAME() || 'Report');
+  if (isBreach(s)) L.push('Incident type: ' + (s.incident === 'fvro' ? 'Breach of family violence restraining order.' : 'Breach of police order.'));
+  if (J.cad.trim()) L.push('CAD job: ' + J.cad.trim());
+  if (J.addr.trim() || J.date || J.time) L.push('Police attended ' + (J.addr.trim() || 'the location') + (J.date ? ' on ' + fmtDate(J.date) : '') + (J.time ? ' at ' + fmtTime(J.time) : '') + '.');
+  if (J.officers.trim()) L.push('Attending officers: ' + sentence(J.officers.trim().replace(/\s*\n\s*/g, '; ')));
+  if (J.cadText.trim()) L.push('Reason for attending / CAD text: ' + sentence(J.cadText));
+  const ppl = T.people.filter(x => x.first.trim() || x.last.trim());
+  const adults = ppl.filter(x => x.role !== 'child');
+  if (adults.length) { L.push('', 'Persons involved'); adults.forEach(x => L.push(personLine(x) + ', ' + ROLES[x.role].toLowerCase())); }
+  L.push('', 'Relationship', ...relLines(s));
+  L.push('', 'Details of incident');
+  if (T.narrative.trim()) L.push(T.narrative.trim());
+  if (s.offence === 'no') L.push('Offence alleged: No.');
+  const ol = offenceLines(s);
+  if (offYes(s) && s.offences.length) L.push('Offence(s):');
+  L.push(...ol);
+  const kl = [...kidsOf().map(childLine), sentence(T.risk.kidsD)].filter(Boolean);
+  L.push('', 'Children', ...(kl.length ? kl : ['Nil']));
+  const fa = faLines();
+  if (fa.length) L.push('', 'Firearms', ...(fa.length === 1 ? ['Firearms owned, present or involved: ' + fa[0]] : fa));
+  const al = actionLines(s, true);
+  if (al.length) L.push('', 'Police actions taken', ...al);
+  else if (k === 'cad') L.push('', 'Police actions taken', '[police actions taken]');
+  if (s62Show(s) && s.act62C === 'reasons') L.push('', 'Reason FVRO / police order not sought', reasonText() || '[reason]');
+  if (ovActive(s) && s.ov.to) L.push('', 'Outcome: ' + OV_OPTS[s.ov.to] + '. Officer override of the recommended outcome (' + OV_OPTS[recKey(s)] + '). Rationale: ' + sentence(s.ov.why));
+  else if (k === 'cad') L.push('', 'Outcome: Finalised in CAD. No offence alleged, no police order issued, no alert stating an FVIR is required, no elder abuse or honour based violence, no child saw, heard or experienced the family violence, and no declared SFVO warning.');
+  else if (k === 'ir') L.push('', bpoOnly(s) ? 'Outcome: IR (non-Family Violence). Breach of police order is the only offence, and the parties are not immediate family.' : 'Outcome: IR. Extended family member with no FVIR trigger; ' + (offYes(s) ? 'an offence is alleged.' : 'a police order was issued.'));
+  else L.push('', 'Outcome: ' + (k ? OV_OPTS[k] + '.' : 'not yet set.'));
+  return L.join('\n');
+}
+
+function renderTpl(focusId, keep) {
+  const body = $('#tplBody'), y = keep ? body.scrollTop : 0;
+  const name = OUT_NAME() || 'Report';
+  $('#tplTitle').textContent = name + ' template';
+  $('#tplEyebrow').textContent = outcome(S).eyebrow + (ovActive(S) && S.ov.to ? ' · Officer override' : '');
+  const ST = steps(); if (tStep > ST.length - 1) tStep = ST.length - 1;
+  $('#tplSteps').innerHTML = ST.map((x, i) => '<button class="tpl-step" type="button" data-step="' + i + '"' + (i === tStep ? ' aria-current="step"' : '') + '><b>' + (i + 1) + '</b>' + esc(x.n) + '</button>').join('');
+  body.innerHTML = ST[tStep].p();
+  body.scrollTop = y;
+  $('#tplBack').disabled = tStep === 0;
+  $('#tplNext').textContent = tStep === ST.length - 1 ? 'Done' : 'Next: ' + ST[tStep + 1].n;
+  /* focus only a tapped checkbox or radio; never move focus into a text field (that opens the keyboard) */
+  const f = focusId ? document.getElementById(focusId) : null;
+  if (f && (f.type === 'checkbox' || f.type === 'radio')) f.focus({ preventScroll: true });
+  else if (!keep) { const hd = body.querySelector('h3'); if (hd) { hd.tabIndex = -1; hd.focus({ preventScroll: true }); } }
+  const nav = $('#tplSteps'), cur = nav.querySelector('[aria-current]');
+  if (cur) { const l = cur.offsetLeft - nav.offsetLeft, r = l + cur.offsetWidth; if (l < nav.scrollLeft || r > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = Math.max(0, l - 18); }
+}
+function openTpl() {
+  if (P(S) == null || !ovReady(S)) return;
+  tOpenedFrom = document.activeElement;
+  $('#tpl').hidden = false;
+  document.documentElement.style.overflow = 'hidden';
+  renderTpl();
+}
+function closeTpl() {
+  $('#tpl').hidden = true;
+  document.documentElement.style.overflow = '';
+  const b = $('#btnTpl'); if (b) b.focus(); else if (tOpenedFrom) tOpenedFrom.focus();
+}
+function gotoStep(i) { tStep = Math.max(0, Math.min(steps().length - 1, i)); renderTpl(); }
+async function copyText(text, okMsg) {
+  try { await navigator.clipboard.writeText(text); toast(okMsg); return true; }
+  catch (_) { $('#sheetTitle').textContent = 'Copy text'; $('#sheetText').value = text; $('#sheet').hidden = false; const ta = $('#sheetText'); ta.focus(); ta.select(); return false; }
+}
+
+$('#tplBody').addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'tplOut') { T.text = el.value; if (!T.edited) { T.edited = true; } return; }
+  const fv = el.getAttribute('data-fvi');
+  if (fv) {
+    const [k, i] = fv.split(':'), G = T.fvi[k];
+    if (i === 'none') { G.none = el.checked; if (el.checked) G.sel = {}; }
+    else { G.sel[i] = el.checked; if (el.checked) G.none = false; }
+    renderTpl(el.id, true); return;
+  }
+  const sb = el.getAttribute('data-sbind'); if (sb) { S[sb] = el.value; clearExampleFlag(); update(); return; }
+  const b = el.getAttribute('data-bind'); if (!b) return;
+  if (el.type === 'checkbox') { setPath(b, el.checked); const row = el.closest('.rrow'); if (row) row.classList.toggle('on', el.checked); if (el.hasAttribute('data-rr')) renderTpl(el.id, true); return; }
+  setPath(b, el.value);
+  const auto = el.getAttribute('data-auto');
+  if (auto && el.value.trim()) { const [ak, ck] = auto.split(':'); if (!T.act[ak][ck]) { T.act[ak][ck] = true; const cb = document.getElementById('rc-' + ak + '-' + ck); if (cb) { cb.checked = true; cb.closest('.rrow').classList.add('on'); } } }
+  if (el.type === 'radio') renderTpl(el.id, true);
+});
+$('#tplBody').addEventListener('change', e => {
+  const el = e.target;
+  if (el.tagName === 'SELECT' && el.getAttribute('data-bind')) { const b = el.getAttribute('data-bind'); setPath(b, el.value); if (/\.role$/.test(b)) renderTpl(el.id, true); }
+});
+$('#tplBody').addEventListener('click', e => {
+  if (e.target.closest('[data-add]')) { T.people.push(blankPerson('other')); renderTpl(null, true); const pc = $('#tplBody').querySelectorAll('.person'); if (pc.length) pc[pc.length - 1].scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }); return; }
+  const rm = e.target.closest('[data-rm]'); if (rm) { T.people.splice(+rm.getAttribute('data-rm'), 1); renderTpl(null, true); return; }
+  if (e.target.closest('#tplCopy')) { copyText($('#tplOut').value, 'Text copied'); return; }
+  if (e.target.closest('#tplRebuild')) { T.edited = false; renderTpl(null, true); return; }
+  if (e.target.closest('[data-stdreason]')) { T.act.reasons = STD_REASON(); renderTpl(null, true); return; }
+});
+$('#tplSteps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) gotoStep(+b.getAttribute('data-step')); });
+$('#tplBack').addEventListener('click', () => gotoStep(tStep - 1));
+$('#tplNext').addEventListener('click', () => { if (tStep === steps().length - 1) closeTpl(); else gotoStep(tStep + 1); });
+$('#tplClose').addEventListener('click', closeTpl);
+
+/* ---------- actions ---------- */
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2200);
+}
+async function copySummary() {
+  const text = summary();
+  const ok = await copyText(text, 'Summary copied');
+  if (!ok) $('#sheetTitle').textContent = 'Decision summary';
+}
+function go(id) {
+  const n = document.getElementById('q-' + id);
+  if (!n || n.hidden) return;
+  const fd = n.closest('details'); if (fd) fd.open = true;
+  n.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+  const first = n.querySelector('input[type="radio"], input[type="checkbox"]'); if (first) first.focus({ preventScroll: true });
+}
+let isExample = false;
+function clearExampleFlag() { if (isExample) { isExample = false; $('#exBanner').hidden = true; } }
+/* ---------- example scenarios: fictional people, places and numbers, for testing ---------- */
+const exP = (first, last, dob, role, extra) => Object.assign(blankPerson(role), { first, last, dob }, extra || {});
+function exJob(cad, date, time, addr, cadText) { T.job = { cad, date, time, addr, officers: 'Example Officer A\nExample Officer B', cadText }; }
+function exOff(id, v, agg) { const o = newOffence(id, false); if (v) o.v = v; if (agg) Object.assign(o.agg, agg); S.offences.push(o); }
+function exIncident(v) { S.incident = v; QDEF.incident.after(S, v); }
+function exFvi(now, nowD, parts) {
+  T.fvi = fviBlank(); T.fvi.now = now; T.fvi.nowD = nowD || '';
+  for (const k of ['ever', 'cc', 'risk', 'fear']) {
+    const p = parts[k];
+    if (!p) { T.fvi[k].none = true; continue; }
+    for (const [i, d] of Object.entries(p)) { T.fvi[k].sel[i] = true; T.fvi[k].det[i] = d; }
+  }
+}
+const EXAMPLES = [
+  { id: 'ex1', name: 'Partner, no offence, child exposed, police order issued', expect: 'fvir', load() {
+    Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'partner', offence: 'no', safety: 'yes', act62C: 'po' });
+    S.fv = { b: true }; S.fvx = { remarks: true, isolate: true }; S.trig = { safety: true }; S.ftr = { child: true };
+    S.po30b = { a: true, b: true, c: true, e: true, f: true, g: true };
+    exJob('EXAMPLE-0001', '2026-10-08', '18:30', '1 Sample Street, Example WA', 'Caller reports partner shouting at her; child in the house');
+    T.relD = 'Jordan and Casey have been in a de facto relationship for 6 years and live together with their child Riley';
+    T.fvir = { obs: 'On arrival Jordan was crying in the front yard. No visible injuries. Kitchen chair overturned', wit: '' };
+    T.people = [exP('Jordan', 'Sample', '1990-02-01', 'victim'), exP('Casey', 'Sample', '1988-05-12', 'other', { fa: { own: true, present: false, inv: false } }),
+      exP('Riley', 'Sample', '2018-07-20', 'child', { rel: 'child of Jordan and Casey', present: 'yes' })];
+    T.narrative = 'Jordan reported that Casey has made repeated derogatory remarks towards Jordan over recent weeks and has stopped Jordan from visiting family. Tonight Casey shouted at Jordan in the kitchen while Riley was in the lounge room. Jordan stated being fearful of Casey. Casey left the address before police arrived.';
+    Object.assign(T.risk, { kidsD: 'Riley was in the lounge room and heard the shouting', fa: 'yes', faLic: 'Casey Sample, firearms licence EXAMPLE-LIC-0001', faD: '2 rifles stored in a gun safe at the address', faSz: 'yes', faFrom: 'p1', faItems: '2 x bolt-action rifles (serials EX-001, EX-002), 1 box of ammunition, firearms licence card', faRcpt: true, faRcptNo: 'EXAMPLE-R-0001', faIr: '081026194512345' });
+    T.risk.faAuth.fa346 = true; T.risk.faGr.c = true;
+    T.act.advice = 'Jordan was told how to apply for an FVRO';
+    Object.assign(T.act, { poNum: 'EXAMPLE-PO-0001', poHrs: '72', poSrvDate: '2026-10-08', poSrvTime: '19:45', rptNo: true, crisis: true });
+    Object.assign(T.act.r, { c1: true, c2: true, c2addr: '1 Sample Street, Example WA', c2m: '50', c3: true, c3m: '50', c4: true });
+    exFvi('no', '', { cc: { 2: 'Casey has made repeated derogatory remarks towards Jordan over recent weeks', 4: 'Casey has stopped Jordan from visiting family' }, fear: { 2: 'Jordan stated being fearful of Casey' } });
+  } },
+  { id: 'ex2', name: 'Married couple, verbal argument, no safety concerns', expect: 'cad', load() {
+    Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'partner', offence: 'no', safety: 'no', act62C: 'reasons' }); S.ftr = { none: true };
+    exJob('EXAMPLE-0002', '2026-11-02', '21:10', '2 Sample Road, Example WA', 'Neighbour reports yelling from the house next door');
+    T.people = [exP('Alex', 'Test', '1992-04-11', 'victim'), exP('Sam', 'Test', '1990-09-23', 'other')];
+    T.relD = 'Alex and Sam have been married for 4 years and live together with no children. Both describe the relationship as generally good, with no previous family violence reported';
+    T.narrative = 'Police attended after a neighbour reported yelling. Alex and Sam both stated they had argued about household finances. Both denied any violence, threats or damage, and neither held concerns for their safety. Police saw no injuries or damage, and both parties were calm.';
+    Object.assign(T.risk, { fa: 'no' });
+    Object.assign(T.act, { rptNo: true, advice: 'Both parties were given information on local support services' });
+  } },
+  { id: 'ex3', name: 'Adult brothers, assault causing bodily harm, police order', expect: 'ir', load() {
+    Object.assign(S, { incident: 'other', relCat: 'ext', rel: 'sibling', offence: 'yes', safety: 'yes', act62C: 'po' });
+    S.fv = { a: true }; S.fvx = { assault: true }; S.trig = { offence: true, safety: true }; S.ftr = { none: true }; S.po30b = { a: true, b: true, e: true, f: true };
+    exOff('cc317');
+    exJob('EXAMPLE-0003', '2026-11-05', '17:45', '3 Example Avenue, Example WA', 'Caller reports his brother has punched him');
+    T.people = [exP('Morgan', 'Sample', '1985-03-14', 'victim'), exP('Drew', 'Sample', '1983-08-02', 'other')];
+    T.relD = 'Morgan and Drew are adult brothers who have shared a rental house for 2 years. Morgan says arguments over rent have become more frequent';
+    T.narrative = 'Morgan reported that during an argument about unpaid rent, Drew punched him once to the mouth with a closed fist, splitting his lower lip. Drew admitted pushing Morgan but denied punching him. Drew agreed to stay with a friend.';
+    Object.assign(T.risk, { fa: 'no' });
+    Object.assign(T.act, { poNum: 'EXAMPLE-PO-0003', poSrvDate: '2026-11-05', poSrvTime: '18:20', rptNo: true, advice: 'Morgan was told how to apply for an FVRO' });
+    Object.assign(T.act.r, { c1: true, c2: true, c2addr: '3 Example Avenue, Example WA', c2m: '100', c4: true });
+  } },
+  { id: 'ex4', name: 'Ex-partner, breach of police order only (text messages)', expect: 'fvir', load() {
+    Object.assign(S, { relCat: 'imm', rel: 'expartner' }); exIncident('po'); S.ftr = { none: true };
+    exJob('EXAMPLE-0004', '2026-11-08', '09:15', '4 Sample Close, Example WA', 'Caller reports her ex-partner keeps messaging her despite a police order');
+    T.people = [exP('Taylor', 'Example', '1995-06-30', 'victim'), exP('Jamie', 'Example', '1994-01-17', 'other')];
+    T.relD = 'Taylor and Jamie were in a de facto relationship for 3 years and separated 2 days ago. Jamie moved out to a relative\'s address';
+    T.fvir = { obs: 'Police viewed 14 text messages from Jamie on Taylor\'s phone, received between 0700 and 0900 hrs today. Taylor was upset but uninjured', wit: '' };
+    T.narrative = 'Taylor stated that a police order was served on Jamie 2 days ago. Since 0700 hrs today Jamie has sent 14 text messages asking to talk and to collect belongings. Taylor did not reply.';
+    Object.assign(T.risk, { fa: 'no' });
+    T.act.boNum = 'EXAMPLE-PO-0004A'; T.act.br.c1 = true;
+    Object.assign(T.act, { rptNo: true, advice: 'Taylor was told to keep the messages and how to apply for an FVRO' });
+    exFvi('no', '', { ever: { 0: 'Police order issued 2 days ago after an argument' }, cc: { 1: 'Repeated text messages since the separation' }, risk: { 6: 'Separated 2 days ago' } });
+  } },
+  { id: 'ex5', name: 'Mother and adult son, breach of police order only, grandchild present', expect: 'ir', load() {
+    Object.assign(S, { relCat: 'ext', rel: 'adultchild' }); exIncident('po'); S.ftr = { child: true };
+    exJob('EXAMPLE-0005', '2026-11-12', '19:30', '5 Example Street, Example WA', 'Caller reports her adult son has come to the house despite a police order');
+    T.people = [exP('Pat', 'Sample', '1974-02-19', 'victim'), exP('Lee', 'Sample', '2002-10-05', 'other'), exP('Ava', 'Sample', '2021-03-03', 'child', { rel: 'granddaughter of Pat, in Pat\'s care', present: 'yes' })];
+    T.relD = 'Pat is Lee\'s mother. Lee moved out 6 months ago. Pat cares for her granddaughter Ava';
+    T.narrative = 'Pat stated that Lee, who was served with a police order yesterday, knocked on the front door and asked for money. Pat told him to leave and called police. Lee left before police arrived. Ava was in the lounge room.';
+    Object.assign(T.risk, { kidsD: 'Ava was in the lounge room and saw Lee at the front door', fa: 'no' });
+    T.act.boNum = 'EXAMPLE-PO-0005A'; Object.assign(T.act.br, { c2: true, c2addr: '5 Example Street, Example WA', c2m: '50' });
+    Object.assign(T.act, { rptNo: true, advice: 'Pat was told how to apply for an FVRO' });
+  } },
+  { id: 'ex6', name: 'Ex-partner, breach of FVRO, firearms not given up (s 62E seizure)', expect: 'fvir', load() {
+    Object.assign(S, { relCat: 'imm', rel: 'expartner' }); exIncident('fvro'); S.ftr = { none: true };
+    exJob('EXAMPLE-0006', '2026-11-15', '14:05', '6 Sample Lane, Example WA', 'Caller reports her ex-husband followed her home in his car; FVRO in place');
+    T.people = [exP('Robin', 'Test', '1980-12-01', 'victim'), exP('Kim', 'Test', '1978-07-07', 'other', { fa: { own: true, present: false, inv: false } })];
+    T.relD = 'Robin and Kim were married for 12 years and separated 8 months ago. An FVRO protecting Robin was served on Kim 3 months ago';
+    T.fvir = { obs: 'Robin was distressed. Dashcam footage on Robin\'s phone shows a vehicle registered to Kim following closely for about 2 km', wit: '' };
+    T.narrative = 'Robin stated that Kim followed her car from the shopping centre to her home and parked across the road for 5 minutes before leaving. Police located Kim at his home address. Kim declined to comment.';
+    Object.assign(T.risk, { fa: 'yes', faLic: 'Kim Test, firearms licence EXAMPLE-LIC-0006', faD: '1 shotgun in a gun safe in the garage at Kim\'s address', faSz: 'yes', faFrom: 'p1', faItems: '1 x shotgun (serial EX-601), 1 box of cartridges, firearms licence card', faRcpt: true, faRcptNo: 'EXAMPLE-R-0006', faIr: '151126143512345' });
+    T.risk.faAuth.e62 = true;
+    T.act.boNum = 'EXAMPLE-FVRO-0006'; Object.assign(T.act.br, { c3: true, c3m: '100' });
+    Object.assign(T.act, { rptNo: true, advice: 'Robin was told how to report any further breach' });
+    exFvi('no', '', { ever: { 0: 'FVRO made 3 months ago', 6: 'Kim threatened Robin during the separation' }, cc: { 1: 'Followed Robin by car' }, risk: { 6: 'Separated 8 months ago' }, fear: { 2: 'Robin fears Kim will hurt her' } });
+  } },
+  { id: 'ex7', name: 'Older person and paid carer, elder abuse (trust relationship)', expect: 'fvir', load() {
+    Object.assign(S, { incident: 'other', relCat: 'trust', rel: 'trust', offence: 'no' }); relAfter(S);
+    exJob('EXAMPLE-0007', '2026-11-18', '11:00', '7 Example Court, Example WA', 'Daughter reports concerns about her mother\'s carer');
+    T.people = [exP('Elaine', 'Sample', '1944-05-09', 'victim'), exP('Chris', 'Example', '1979-11-30', 'other'), exP('Dana', 'Sample', '1970-02-14', 'witness')];
+    T.relD = 'Chris has been Elaine\'s paid in-home carer for 18 months and attends daily. Elaine lives alone';
+    T.fvir = { obs: 'Elaine appeared frail and anxious. There was little food in the fridge. Elaine\'s bank card was not in her purse', wit: 'Dana (Elaine\'s daughter) stated that Elaine\'s bank account shows regular cash withdrawals Elaine cannot explain' };
+    T.narrative = 'Elaine stated that Chris often shouts at her and told her she would be put in a nursing home if she complained. Elaine said Chris keeps her bank card. Chris was not present.';
+    Object.assign(T.risk, { fa: 'no' });
+    Object.assign(T.act, { rptNo: true, advice: 'Dana was given contact details for elder abuse support services' });
+    exFvi('no', '', { ever: { 6: 'Told she would be put in a nursing home if she complained' }, cc: { 0: 'Keeps Elaine\'s bank card', 2: 'Shouts at Elaine', 7: 'Unexplained cash withdrawals' } });
+  } },
+  { id: 'ex8', name: 'Partner, threat to kill, honour based violence, declared SFVO, urgent s 62B entry', expect: 'fvir', load() {
+    Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'partner', offence: 'yes', safety: 'yes', act62C: 'fvro', entryMode: 'urgent' });
+    S.entryAct = { roa: true }; S.entry = { roa62B: true }; S.entryRpt = { done: true };
+    S.fv = { a: true, b: true }; S.fvx = { isolate: true }; S.trig = { offence: true, safety: true }; S.ftr = { hbv: true, sfvo: true }; S.po30b = { a: true, b: true, g: true };
+    exOff('cc338B', 'kill');
+    exJob('EXAMPLE-0008', '2026-11-21', '23:40', '8 Sample Parade, Example WA', 'Caller screaming; male voice heard threatening her');
+    T.people = [exP('Jo', 'Example', '1998-08-21', 'victim'), exP('Kris', 'Example', '1993-04-04', 'other')];
+    T.relD = 'Jo and Kris have been married for 2 years and live together. Jo states Kris and his family decide who she can see and whether she can work';
+    T.fvir = { obs: 'Police heard shouting from the street and entered through the unlocked front door. Jo was crying in the bedroom. Kris was in the kitchen', wit: '' };
+    T.narrative = 'Jo stated that Kris told her he would kill her if she brought shame on the family by leaving him. Jo stated Kris and his parents have told her she cannot see her friends or take a job. Kris denied making any threat.';
+    Object.assign(T.risk, { fa: 'no' });
+    Object.assign(T.act, { entryWhy: 'A woman screaming and a male voice threatening to kill her were heard from the street. No senior officer could be reached by radio or phone, and immediate entry was needed to check her safety', rptNo: true, advice: 'Jo was told the FVRO application is being made on her behalf' });
+    exFvi('yes', 'Kris threatened to kill Jo', { ever: { 6: 'Previous threats when Jo raised leaving' }, cc: { 0: 'Decides who Jo can see', 4: 'Stops Jo seeing her friends', 8: 'Family honour used to control Jo' }, risk: { 7: 'Jo has told Kris she wants to leave' }, fear: { 0: 'Jo believes Kris will kill her if she leaves' } });
+  } },
+  { id: 'ex9', name: 'Dating couple, no safety concerns, officer overrides CAD to FVIR', expect: 'cad', ov: 'fvir', load() {
+    Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'intimate', offence: 'no', safety: 'no', act62C: 'reasons' }); S.ftr = { none: true };
+    S.ov = { on: true, to: 'fvir', why: 'Third attendance at this address in a month. No safety concerns are held tonight, but an FVIR will record the escalating pattern' };
+    exJob('EXAMPLE-0009', '2026-11-25', '16:20', '9 Example Rise, Example WA', 'Caller reports her partner smashed a mug during an argument');
+    T.people = [exP('Lou', 'Test', '1999-12-12', 'victim'), exP('Ash', 'Test', '1997-05-25', 'other')];
+    T.relD = 'Lou and Ash have been dating for 1 year and Ash often stays at Lou\'s unit. Police have attended twice in the past month for arguments';
+    T.fvir = { obs: 'A broken mug was on the kitchen floor. Both parties were calm. No injuries', wit: '' };
+    T.narrative = 'Lou stated that Ash threw his own mug into the sink during an argument about his friends, and it broke. Lou stated she does not fear Ash and does not want police action. Ash agreed to leave for the night.';
+    Object.assign(T.risk, { fa: 'no' });
+    Object.assign(T.act, { rptNo: true, advice: 'Both parties were given information on local support services' });
+    exFvi('no', '', { ever: { 0: 'Two attendances in the past month for arguments' }, risk: { 8: 'Arguments are happening more often' } });
+  } }
+];
+const EX_NAME = { cad: 'CAD write-off', fvir: 'FVIR', ir: 'IR' };
+function loadExample(id) {
+  const ex = EXAMPLES.find(x => x.id === id); if (!ex) return;
+  S = blank(); offDirty = true; T = T0(); tStep = 0;
+  ex.load();
+  offDirty = true;
+  for (const d of document.querySelectorAll('details.more, details.fold, details.defs')) d.open = false;
+  update();
+  const got = recKey(S), n = EXAMPLES.indexOf(ex) + 1;
+  const ok = got === ex.expect;
+  $('#exText').innerHTML = '<b>Example ' + n + ' loaded:</b> ' + esc(ex.name) + '. Expected: ' + esc(EX_NAME[ex.expect]) + (ex.ov ? ', overridden to ' + esc(EX_NAME[ex.ov]) : '') +
+    '. <span class="pill ' + (ok ? 'ok' : 'out') + ' ex-pill">' + (ok ? 'Matches' : 'Tool gives ' + esc(EX_NAME[got] || 'no outcome')) + '</span> Sample data only, not a real job.';
+  isExample = true; $('#exBanner').hidden = false;
+  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+}
+function reset() {
+  S = blank(); offDirty = true; T = T0(); tStep = 0; isExample = false; $('#exBanner').hidden = true;
+  for (const d of document.querySelectorAll('details.more, details.fold, details.defs')) d.open = false;
+  update();
+  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+}
+
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g) { go(g.getAttribute('data-go')); return; }
+  if (e.target.closest('#btnCopy')) { copySummary(); return; }
+  if (e.target.closest('#btnTpl')) { openTpl(); return; }
+});
+$('#exSel').append(...EXAMPLES.map((x, i) => el('option', { value: x.id }, (i + 1) + '. ' + x.name + ' (' + EX_NAME[x.ov || x.expect] + ')')));
+$('#exSel').addEventListener('change', e => { const v = e.target.value; e.target.value = ''; if (v) loadExample(v); });
+$('#btnReset').addEventListener('click', reset);
+$('#btnClearEx').addEventListener('click', reset);
+$('#sheetClose').addEventListener('click', () => { $('#sheet').hidden = true; });
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('#sheet').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#sheet').hidden) { $('#sheet').hidden = true; return; } if (!$('#tpl').hidden) closeTpl(); });
+document.addEventListener('toggle', e => { if (e.target && e.target.id === 'rtDet') routeOpen = e.target.open; if (e.target && e.target.id === 'chkMore') moreOpen = e.target.open; }, true);
+
+build();
+buildOv();
+update();
+window.__fv = { get S() { return S; }, get T() { return T; }, examples: EXAMPLES.map(x => ({ id: x.id, name: x.name, expect: x.expect, ov: x.ov || '' })), loadExample, recKey: () => recKey(S), effKey: () => effKey(S), outcome: () => outcome(S), flags: () => flags(S), route: () => route(S), summary, genText: () => genText() };
+})();
+</script>
+<script>
+/* installable web app: cache the app files so it opens offline (no job data is stored) */
+if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+</script>
+</body>
+</html>
