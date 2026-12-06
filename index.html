@@ -426,6 +426,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adj
     </div>
     <div class="top-actions">
       <select class="btn ex-sel" id="exSel" aria-label="Load an example scenario"><option value="">Load example…</option></select>
+      <button class="btn" id="btnFvi" type="button">1-9's only</button>
       <button class="btn" id="btnReset" type="button">Start new job</button>
     </div>
   </div>
@@ -1421,6 +1422,7 @@ const T0 = () => ({
   risk: { kidsD: '', fa: '', faOther: '', faLic: '', faD: '', faSz: '', faAuth: { b62: false, e62: false, s14: false, fa346: false, oth: false }, faGr: { a: false, b: false, c: false, d: false }, fa347: false, faOthT: '', faFrom: '', faItems: '', faTold: false, faRcpt: false, faRcptNo: '', faIr: '', faNoWhy: '' },
   act: { entrySO: '', entryWhy: '', entrySO133: '', boNum: '', br: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, poNum: '', poHrs: '72', poSrvDate: '', poSrvTime: '', rptNo: false, crisis: false, r: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, reasons: '', poNotes: '', advice: '', other: '' },
   fvi: fviBlank(),
+  fviOut: { text: '', edited: false },
   text: '', edited: false
 });
 /* FV information: question wording and options as they appear in the OneForce Core FV Information tab */
@@ -1441,7 +1443,8 @@ const FVI = [
 ];
 const fviBlank = () => ({ now: '', nowD: '', ever: { sel: {}, det: {}, none: false }, cc: { sel: {}, det: {}, none: false }, risk: { sel: {}, det: {}, none: false }, fear: { sel: {}, det: {}, none: false } });
 let T = T0();
-let tStep = 0;
+let tStep = 0, tMode = '', tStepSaved = 0;
+const outStore = () => (tMode === 'fvi' ? T.fviOut : T);
 let tOpenedFrom = null;
 
 
@@ -1768,10 +1771,7 @@ function missingList() {
     if (R.faSz === 'no' && !R.faNoWhy.trim()) m.push('Firearms: reason not seized');
   }
   if (isFvirFmt() && !T.fvir.obs.trim()) m.push('Observations');
-  if (isFvirFmt()) {
-    if (!T.fvi.now) m.push('FV information: violence or threats at this incident');
-    for (const g of FVI) if (!T.fvi[g.k].none && !any(T.fvi[g.k].sel)) m.push('FV information: ' + g.miss);
-  }
+  if (isFvirFmt()) m.push(...fviMissing());
   if (!T.narrative.trim()) m.push(isFvirFmt() ? 'Information received' : 'Details of incident');
   if (s62Show(S) && S.act62C === 'reasons' && !reasonText()) m.push('Reason an FVRO or police order was not sought');
   if (kidsExp(S) && !kidsOf().length) m.push('Child(ren) in the Persons step');
@@ -1780,6 +1780,23 @@ function missingList() {
   if (poIssued(S)) m.push(...restraintMissing('r', 'Police order restraints', 'Restraint'));
   if (isBreach(S)) m.push(...restraintMissing('br', 'Condition(s) breached', 'Condition'));
   return m;
+}
+function fviMissing() {
+  const m = [];
+  if (!T.fvi.now) m.push('FV information: violence or threats at this incident');
+  for (const g of FVI) if (!T.fvi[g.k].none && !any(T.fvi[g.k].sel)) m.push('FV information: ' + g.miss);
+  return m;
+}
+const fviText = () => { const L = fviLines(); return 'FV INFORMATION:\n' + (L.length ? L.join('\n') : 'Nil'); };
+function paneFviCopy() {
+  const st = T.fviOut;
+  if (!st.edited) st.text = fviText();
+  const m = fviMissing();
+  let h = '<h3>Copy</h3>';
+  h += m.length ? '<div class="ro"><b>Still to complete</b><div class="miss" style="margin-top:6px">' + m.map(x => '<span class="pill out">' + esc(x) + '</span>').join('') + '</div></div>' : '<div class="ro"><b>All questions answered.</b></div>';
+  h += '<div class="fld"><label class="l" for="tplOut">Generated text</label><span class="h">Edit here if needed, then copy it across.</span><textarea id="tplOut" class="tpl-out" rows="14">' + esc(st.text) + '</textarea></div>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" id="tplCopy">Copy text</button><button class="btn" type="button" id="tplRebuild">Rebuild from answers</button><span class="out-hint">Rebuilding replaces any edits made here.</span></div>';
+  return h;
 }
 function paneReview() {
   if (!T.edited) T.text = genText();
@@ -1797,7 +1814,8 @@ const STEPS = [
   { n: 'FV information', p: paneFvi, show: () => isFvirFmt() },
   { n: 'Firearms', p: paneFa }, { n: 'Actions and referrals', p: paneAct }, { n: 'Review and copy', p: paneReview }
 ];
-const steps = () => STEPS.filter(x => !x.show || x.show());
+const FVI_STEPS = [{ n: '1-9\'s', p: paneFvi }, { n: 'Copy', p: paneFviCopy }];
+const steps = () => (tMode === 'fvi' ? FVI_STEPS : STEPS.filter(x => !x.show || x.show()));
 
 function fmtDate(d) { if (!d) return ''; const [y, m, dd] = d.split('-'); return dd && m && y ? dd + '/' + m + '/' + y : d; }
 const fmtTime = x => (x ? x.replace(':', '') + ' hrs' : '');
@@ -1952,8 +1970,8 @@ function genText() {
 function renderTpl(focusId, keep) {
   const body = $('#tplBody'), y = keep ? body.scrollTop : 0;
   const name = OUT_NAME() || 'Report';
-  $('#tplTitle').textContent = name + ' template';
-  $('#tplEyebrow').textContent = outcome(S).eyebrow + (ovActive(S) && S.ov.to ? ' · Officer override' : '');
+  $('#tplTitle').textContent = tMode === 'fvi' ? '1-9\'s' : name + ' template';
+  $('#tplEyebrow').textContent = tMode === 'fvi' ? 'FV information only' : outcome(S).eyebrow + (ovActive(S) && S.ov.to ? ' · Officer override' : '');
   const ST = steps(); if (tStep > ST.length - 1) tStep = ST.length - 1;
   $('#tplSteps').innerHTML = ST.map((x, i) => '<button class="tpl-step" type="button" data-step="' + i + '"' + (i === tStep ? ' aria-current="step"' : '') + '><b>' + (i + 1) + '</b>' + esc(x.n) + '</button>').join('');
   body.innerHTML = ST[tStep].p();
@@ -1967,8 +1985,17 @@ function renderTpl(focusId, keep) {
   const nav = $('#tplSteps'), cur = nav.querySelector('[aria-current]');
   if (cur) { const l = cur.offsetLeft - nav.offsetLeft, r = l + cur.offsetWidth; if (l < nav.scrollLeft || r > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = Math.max(0, l - 18); }
 }
+function openFvi() {
+  tOpenedFrom = document.activeElement;
+  if (tMode !== 'fvi') { tStepSaved = tStep; tStep = 0; }
+  tMode = 'fvi';
+  $('#tpl').hidden = false;
+  document.documentElement.style.overflow = 'hidden';
+  renderTpl();
+}
 function openTpl() {
   if (P(S) == null || !ovReady(S)) return;
+  if (tMode === 'fvi') { tMode = ''; tStep = tStepSaved; }
   tOpenedFrom = document.activeElement;
   $('#tpl').hidden = false;
   document.documentElement.style.overflow = 'hidden';
@@ -1977,7 +2004,8 @@ function openTpl() {
 function closeTpl() {
   $('#tpl').hidden = true;
   document.documentElement.style.overflow = '';
-  const b = $('#btnTpl'); if (b) b.focus(); else if (tOpenedFrom) tOpenedFrom.focus();
+  if (tMode === 'fvi') { tMode = ''; tStep = tStepSaved; const f = $('#btnFvi'); if (f) f.focus({ preventScroll: true }); return; }
+  const b = $('#btnTpl'); if (b) b.focus({ preventScroll: true }); else if (tOpenedFrom) tOpenedFrom.focus({ preventScroll: true });
 }
 function gotoStep(i) { tStep = Math.max(0, Math.min(steps().length - 1, i)); renderTpl(); }
 async function copyText(text, okMsg) {
@@ -1987,7 +2015,7 @@ async function copyText(text, okMsg) {
 
 $('#tplBody').addEventListener('input', e => {
   const el = e.target;
-  if (el.id === 'tplOut') { T.text = el.value; if (!T.edited) { T.edited = true; } return; }
+  if (el.id === 'tplOut') { const st = outStore(); st.text = el.value; st.edited = true; return; }
   const fv = el.getAttribute('data-fvi');
   if (fv) {
     const [k, i] = fv.split(':'), G = T.fvi[k];
@@ -2011,7 +2039,7 @@ $('#tplBody').addEventListener('click', e => {
   if (e.target.closest('[data-add]')) { T.people.push(blankPerson('other')); renderTpl(null, true); const pc = $('#tplBody').querySelectorAll('.person'); if (pc.length) pc[pc.length - 1].scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }); return; }
   const rm = e.target.closest('[data-rm]'); if (rm) { T.people.splice(+rm.getAttribute('data-rm'), 1); renderTpl(null, true); return; }
   if (e.target.closest('#tplCopy')) { copyText($('#tplOut').value, 'Text copied'); return; }
-  if (e.target.closest('#tplRebuild')) { T.edited = false; renderTpl(null, true); return; }
+  if (e.target.closest('#tplRebuild')) { outStore().edited = false; renderTpl(null, true); return; }
   if (e.target.closest('[data-stdreason]')) { T.act.reasons = STD_REASON(); renderTpl(null, true); return; }
 });
 $('#tplSteps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) gotoStep(+b.getAttribute('data-step')); });
@@ -2179,6 +2207,7 @@ function loadExample(id) {
   window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
 }
 function reset() {
+  tMode = '';
   S = blank(); offDirty = true; T = T0(); tStep = 0; isExample = false; $('#exBanner').hidden = true;
   for (const d of document.querySelectorAll('details.more, details.fold, details.defs')) d.open = false;
   update();
@@ -2193,6 +2222,7 @@ document.addEventListener('click', e => {
 $('#exSel').append(...EXAMPLES.map((x, i) => el('option', { value: x.id }, (i + 1) + '. ' + x.name + ' (' + EX_NAME[x.ov || x.expect] + ')')));
 $('#exSel').addEventListener('change', e => { const v = e.target.value; e.target.value = ''; if (v) loadExample(v); });
 $('#btnReset').addEventListener('click', reset);
+$('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 $('#sheetClose').addEventListener('click', () => { $('#sheet').hidden = true; });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('#sheet').hidden = true; });
