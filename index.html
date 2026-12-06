@@ -580,7 +580,7 @@ const ACT_REF = { po: 's 62C(b)', tel: 's 18(1)(a), 62C(a)', fvro: 's 24A(1)(b),
 const PO_30B = [
   { v: 'a', label: 'Need to protect the person from family violence', ref: 's 30B(a)' },
   { v: 'b', label: 'Need to prevent behaviour that could reasonably make the person fear family violence', ref: 's 30B(b)' },
-  { v: 'c', label: "Children's wellbeing, including protection from exposure", ref: 's 30B(c)' },
+  { v: 'c', label: 'The need to ensure the wellbeing of children by protecting them from family violence, behaviour referred to in paragraph (b) or otherwise being exposed to family violence', ref: 's 30B(c)' },
   { v: 'e', label: 'Accommodation needs of the people involved', ref: 's 30B(e)' },
   { v: 'f', label: 'Hardship the order may cause', ref: 's 30B(f)' },
   { v: 'g', label: 'Similar behaviour by anyone involved, towards this person or others', ref: 's 30B(g)' },
@@ -596,7 +596,7 @@ const sref = (ref, act) => String(ref).replace(/\bs\s+(?=\d)/g, 's') + (act ? ' 
 const AGG = {
   S221: { head: 'Circumstances of aggravation (s 221)', note: 's 221(1A): (a) and (b) do not apply where the offender was a child and they are the only circumstances.', items: [
     { k: '221a', ref: 's 221(1)(a)', short: 'Family relationship with the victim', label: 'the offender is in a family relationship with the victim of the offence' },
-    { k: '221b', ref: 's 221(1)(b)', short: 'Child present', label: 'a child was present when the offence was committed' },
+    { k: '221b', ref: 's 221(1)(b)', short: 'Child present', full: true, label: 'a child was present when the offence was committed' },
     { k: '221c', ref: 's 221(1)(c)', short: 'Breach of a Restraining Orders Act order', label: 'the conduct of the offender in committing the offence constituted a breach of an order, other than an order under Part 1C, made or registered under the Restraining Orders Act 1997 or to which that Act applies' },
     { k: '221d', ref: 's 221(1)(d)', short: 'Victim 60 or over', label: 'the victim is of or over the age of 60 years' }
   ] },
@@ -622,7 +622,7 @@ const AGG = {
     { k: '400b', short: 'Knew or ought to have known another person was in the place', ref: 's 400(1)(b)', label: 'immediately before the commission of the offence the offender knew or ought to have known that there was another person (other than a co-offender) in the place' }
   ] },
   ROA61: { head: 'Aggravating factors', items: [
-    { k: '61-4', short: 'Child exposed', ref: 's 61(4)', label: 'in committing the offence, a child with whom the offender is in a family relationship is exposed to family or personal violence' },
+    { k: '61-4', short: 'Child exposed', full: true, ref: 's 61(4)', label: 'in committing an offence under this section, a child with whom the offender is in a family relationship is exposed to family or personal violence' },
     { k: '61A', short: 'Repeated breach (2 or more relevant convictions in 2 years)', ref: 's 61A', label: 'the offender has committed, and been convicted of, at least 2 relevant offences within the 2 years before conviction for this offence (penalty for repeated breach)' }
   ] }
 };
@@ -782,7 +782,7 @@ const QDEF = {
       { v: 'isolate', label: 'Preventing contact with family, friends or culture', ref: '(i)' },
       { v: 'liberty', label: 'Kidnapping or depriving of liberty', ref: '(j)' },
       { v: 'image', label: 'Distributing, or threatening to distribute, an intimate image', ref: '(k)' },
-      { v: 'child', label: 'Causing a child family member to be exposed', ref: '(l)' }
+      { v: 'child', label: 'Causing any family member who is a child to be exposed to behaviour or a pattern of behaviour referred to in this section', ref: '(l)' }
     ] },
   trig: { kind: 'check', node: 'proc', title: 'Investigation triggers', ref: 's 62A', show: s => fam(s) && !isBreach(s),
     hint: 'Either trigger requires a police officer to investigate.',
@@ -827,7 +827,7 @@ const QDEF = {
       { v: 'alert', label: 'An alert states an FVIR is required' },
       { v: 'elder', label: 'Elder abuse', hint: 'Aboriginal 55 or over; non-Aboriginal 60 or over' },
       { v: 'hbv', label: 'Honour based violence' },
-      { v: 'child', label: 'Child under 18 sees, hears or experiences the effects', ref: 's 6A' },
+      { v: 'child', label: 'A child is exposed to family violence or personal violence if the child sees or hears the violence or otherwise experiences the effects of the violence', hint: 'child means a person under 18 years of age (s 4)', ref: 's 6A(1)' },
       { v: 'sfvo', label: 'Declared SFVO warning', hint: 'Serial family violence offender' },
       { v: 'none', label: 'None of these apply' }
     ],
@@ -1037,7 +1037,7 @@ function renderOffCards() {
     (d.agg || []).forEach(g => {
       const G = AGG[g];
       h += '<p class="off-sub">' + esc(G.head) + (d.aggReq && g === d.agg[0] ? ' (at least one required)' : '') + '</p><div class="opts">' +
-        G.items.map(a => tile('checkbox', 'offa-' + u + '-' + a.k, 'offa-' + u + '-' + a.k, 'data-offagg="' + a.k + '" data-uid="' + u + '"', !!o.agg[a.k], a.short || a.label, a.ref)).join('') + '</div>' +
+        G.items.map(a => tile('checkbox', 'offa-' + u + '-' + a.k, 'offa-' + u + '-' + a.k, 'data-offagg="' + a.k + '" data-uid="' + u + '"', !!o.agg[a.k], a.full ? cap(a.label) : (a.short || a.label), a.ref)).join('') + '</div>' +
         (G.note ? '<p class="off-note">' + esc(G.note) + '</p>' : '');
     });
     return h + '</div>';
@@ -1103,7 +1103,7 @@ function build() {
 /* ---------- outcome model ---------- */
 const yn = v => (v === 'yes' ? 'Yes' : v === 'no' ? 'No' : null);
 const OUT_TITLE = { cad: 'CAD write-off', fvir: 'FVIR', ir: 'IR' };
-const FTR_TXT = { alert: 'Alert states an FVIR is required', elder: 'Elder abuse', hbv: 'Honour based violence', child: 'Child under 18 saw, heard or otherwise experienced the effects of the family violence', sfvo: 'Declared SFVO warning' };
+const FTR_TXT = { alert: 'Alert states an FVIR is required', elder: 'Elder abuse', hbv: 'Honour based violence', child: 'A child is exposed to family violence', sfvo: 'Declared SFVO warning' };
 const ftrList = s => FTR_KEYS.filter(k => s.ftr[k]).map(k => FTR_TXT[k]);
 const relLabel = s => (s.rel ? REL[s.rel].label : '');
 const poAns = s => (s.act62C ? cap(ACT_SHORT[s.act62C]) : null);
@@ -1167,7 +1167,7 @@ function outcome(s) {
     else o.basis.push('No FVIR trigger');
   } else {
     o.sub = 'Finalise the incident in CAD';
-    o.basis.push('No offence being recorded', 'No police order issued (' + ACT_SHORT[s.act62C] + ')', 'No alert stating an FVIR is required', 'No elder abuse or honour based violence', 'No child saw, heard or experienced the family violence', 'No declared SFVO warning');
+    o.basis.push('No offence being recorded', 'No police order issued (' + ACT_SHORT[s.act62C] + ')', 'No alert stating an FVIR is required', 'No elder abuse or honour based violence', 'No child is exposed to family violence', 'No declared SFVO warning');
   }
   return o;
 }
@@ -1216,8 +1216,11 @@ function flags(s) {
 
   if (!ftrDone(s)) f('out', 'Answer the FVIR triggers, or tick none of these apply', 'FV reporting');
   if (kidsExp(s)) {
-    if (isBreach(s)) f('apply', 'If a child in a family relationship with the offender was exposed to family or personal violence in the breach, it is an aggravating factor. Tick it on the breach offence.', 'ROA s 61(4)');
-    else if (fam(s)) f('apply', 'Child exposure is family violence in its own right. Weigh the children’s wellbeing in any police order decision.', 's 6A, 5A(2)(l), 30B(c)');
+    if (isBreach(s)) f('apply', '“It is taken to be an aggravating factor for the purposes of section 7(1) of the Sentencing Act 1995 if, in committing an offence under this section, a child with whom the offender is in a family relationship is exposed to family or personal violence.” Tick it on the breach offence.', 'ROA s 61(4)');
+    else if (fam(s)) {
+      f('apply', '“Examples of behaviour or a pattern of behaviour that may constitute family violence include (but are not limited to) the following: … (l) causing any family member who is a child to be exposed to behaviour or a pattern of behaviour referred to in this section.”', 'ROA s 5A(2)(l)');
+      f('apply', '“In considering whether to make a police order, and the terms of a police order, a police officer is to have regard to the following: … (c) the need to ensure the wellbeing of children by protecting them from family violence, behaviour referred to in paragraph (b) or otherwise being exposed to family violence.”', 'ROA s 30B(c)');
+    }
     f('apply', 'Concerned for a child’s wellbeing: contact Crisis Care (9223 1111 or 1800 199 008) to initiate DCP action.', 'FV policy');
   }
 
