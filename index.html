@@ -414,7 +414,7 @@ details.fold > summary::after, details.src > summary::after, details.off-wd > su
   display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--navy-ink); color: var(--navy); font: 700 20px/1 var(--f-body);
 }
 details.fold[open] > summary::after, details.src[open] > summary::after, details.off-wd[open] > summary::after, details.chk-more[open] > summary::after, details.rt-det[open] > summary::after { content: "\2212"; transform: none; }
-details.fold > summary:hover, details.src > summary:hover, details.off-wd > summary:hover, details.chk-more > summary:hover, details.rt-det > summary:hover { filter: brightness(1.1); }
+@media (hover: hover) { details.fold > summary:hover, details.src > summary:hover, details.off-wd > summary:hover, details.chk-more > summary:hover, details.rt-det > summary:hover { filter: brightness(1.1); } }
 details.fold > summary:active, details.src > summary:active, details.off-wd > summary:active, details.chk-more > summary:active, details.rt-det > summary:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0, 0, 0, .2); }
 details.fold[open] > summary { border-bottom: 1px solid var(--navy); }
 details.fold > summary .fold-t { font-size: 16px; }
@@ -2411,6 +2411,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 14, d: '15/12/2026', items: ['The app now fetches the newest version every time it opens online. Before this, a fix could take up to 10 minutes to reach a phone.', 'The dropdown buttons only brighten on hover with a mouse, not on a phone.'] },
   { v: 13, d: '15/12/2026', items: ['Removed tap feedback. On iPhone it stopped taps registering the first time and gave no vibration. Taps work as they did before version 12. The button-style dropdowns stay.'] },
   { v: 12, d: '15/12/2026', items: ['Tap feedback: a vibration when a button or tick box is pressed, with an on/off switch in Settings.', 'The section dropdowns (Entry to premises, Conduct and investigation triggers, s 30B matters considered) and the smaller dropdowns (About this application, Offence wording, reminders, Route to outcome) now look like solid buttons with a + / − icon.'] },
   { v: 11, d: '15/12/2026', items: ['Settings button on the main screen, showing the app version and this change log.'] },
