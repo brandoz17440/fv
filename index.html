@@ -426,12 +426,6 @@ details.off-wd > summary { min-height: 44px; margin: 8px 0 0; font-size: 14px; }
 details.chk-more > summary { margin: 4px 18px 14px; }
 details.rt-det > summary { margin: 12px 18px; }
 @media (max-width: 520px) { details.fold > summary::after { right: 14px; } }
-/* iPhone tap feedback: a transparent label over the pressed control, wired to a hidden switch */
-.hap-ov { position: fixed; z-index: 9999; display: none; margin: 0; padding: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.hap-ov .hap-sw { position: absolute; left: 0; top: 0; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
-.set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: 15px; font-weight: 700; cursor: pointer; }
-.set-row input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--navy); }
-.set-note { margin: -4px 0 0; font-size: 13px; color: var(--ink-3); }
 .po details.fold { margin: 6px 16px 16px; border: 1px solid var(--line); border-radius: 8px; }
 /* Optional extras and definitions: red tabs so officers see they can be opened */
 details.more, details.defs { margin: 14px 0 0 24px; }
@@ -524,9 +518,6 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adj
 <div class="sheet" id="setSheet" hidden>
   <div class="sheet-card set-card" role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <h2 id="setTitle">Settings</h2>
-    <h3>Tap feedback</h3>
-    <label class="set-row" for="setHap"><span>Vibrate when a button or tick box is pressed</span><input type="checkbox" switch id="setHap" checked></label>
-    <p class="set-note">On iPhone this is a light tick. It resets to on each time the app opens, because the app saves nothing.</p>
     <h3>App version</h3>
     <div class="set-ver" id="setVer"></div>
     <h3>Change log</h3>
@@ -2420,6 +2411,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 13, d: '15/12/2026', items: ['Removed tap feedback. On iPhone it stopped taps registering the first time and gave no vibration. Taps work as they did before version 12. The button-style dropdowns stay.'] },
   { v: 12, d: '15/12/2026', items: ['Tap feedback: a vibration when a button or tick box is pressed, with an on/off switch in Settings.', 'The section dropdowns (Entry to premises, Conduct and investigation triggers, s 30B matters considered) and the smaller dropdowns (About this application, Offence wording, reminders, Route to outcome) now look like solid buttons with a + / − icon.'] },
   { v: 11, d: '15/12/2026', items: ['Settings button on the main screen, showing the app version and this change log.'] },
   { v: 10, d: '15/12/2026', items: ['Removed “Attending officers” from Job details and from the generated text.'] },
@@ -2453,53 +2445,7 @@ document.addEventListener('toggle', e => { if (e.target && e.target.id === 'rtDe
 build();
 buildOv();
 update();
-/* Tap feedback.
-   iPhone: Safari has no vibration API, and since iOS 26.5 the switch tick plays only when a finger lands on a real
-   switch or its label. On touchstart, a transparent label wired to a hidden switch is laid over the pressed control;
-   the tap toggles the switch (the tick), then the control receives the click. Text fields and selects are left alone.
-   Android: navigator.vibrate. The on/off choice is kept in memory only. */
-const HAP = { on: true, ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), ticks: 0, el: null, ov: null, t: 0, x: 0, y: 0 };
-const HAP_SEL = 'button, summary, a.btn, [role="button"], label, input[type="checkbox"], input[type="radio"]';
-function hapTarget(t) {
-  const el = t && t.closest ? t.closest(HAP_SEL) : null;
-  if (!el || el.closest('.hap-ov') || el.disabled) return null;
-  if (el.tagName === 'LABEL') { const c = el.control; if (!c || c.disabled || !/^(checkbox|radio)$/.test(c.type)) return null; }
-  return el;
-}
-function hapHide() { clearTimeout(HAP.t); HAP.el = null; if (HAP.ov) HAP.ov.style.display = 'none'; }
-function hapInstall() {
-  if (HAP.ov) return;
-  const ov = document.createElement('label'), sw = document.createElement('input');
-  ov.className = 'hap-ov'; ov.setAttribute('aria-hidden', 'true');
-  sw.type = 'checkbox'; sw.setAttribute('switch', ''); sw.className = 'hap-sw'; sw.tabIndex = -1;
-  ov.append(sw); document.body.append(ov); HAP.ov = ov;
-  sw.addEventListener('click', e => { e.stopPropagation(); HAP.ticks++; });
-  ov.addEventListener('click', e => {
-    if (e.target !== ov) return;
-    e.stopPropagation();
-    const el = HAP.el; hapHide();
-    if (el && el.isConnected) el.click();
-  });
-  const opt = { passive: true, capture: true };
-  document.addEventListener('touchstart', e => {
-    const el = HAP.on && e.touches.length === 1 ? hapTarget(e.target) : null;
-    if (!el) { hapHide(); return; }
-    const r = el.getBoundingClientRect();
-    Object.assign(ov.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', display: 'block' });
-    HAP.el = el; HAP.x = e.touches[0].clientX; HAP.y = e.touches[0].clientY; clearTimeout(HAP.t);
-  }, opt);
-  document.addEventListener('touchmove', e => { if (HAP.el && (Math.abs(e.touches[0].clientX - HAP.x) > 10 || Math.abs(e.touches[0].clientY - HAP.y) > 10)) hapHide(); }, opt);
-  document.addEventListener('touchend', () => { if (HAP.el) { clearTimeout(HAP.t); HAP.t = setTimeout(hapHide, 700); } }, opt);
-  document.addEventListener('touchcancel', hapHide, opt);
-  document.addEventListener('scroll', hapHide, opt);
-}
-if (HAP.ios) hapInstall();
-else if (navigator.vibrate && matchMedia('(pointer: coarse)').matches) {
-  document.addEventListener('click', e => { if (HAP.on && e.isTrusted && hapTarget(e.target)) { try { navigator.vibrate(12); } catch (_) {} } }, true);
-}
-$('#setHap').addEventListener('change', e => { HAP.on = e.target.checked; if (!HAP.on) hapHide(); });
-
-window.__fv = { hap: HAP, hapInstall, get S() { return S; }, get T() { return T; }, examples: EXAMPLES.map(x => ({ id: x.id, name: x.name, expect: x.expect, ov: x.ov || '' })), loadExample, recKey: () => recKey(S), effKey: () => effKey(S), outcome: () => outcome(S), flags: () => flags(S), route: () => route(S), summary, genText: () => genText(), parsePerson };
+window.__fv = { get S() { return S; }, get T() { return T; }, examples: EXAMPLES.map(x => ({ id: x.id, name: x.name, expect: x.expect, ov: x.ov || '' })), loadExample, recKey: () => recKey(S), effKey: () => effKey(S), outcome: () => outcome(S), flags: () => flags(S), route: () => route(S), summary, genText: () => genText(), parsePerson };
 })();
 </script>
 <script>
