@@ -360,6 +360,17 @@ details.pedit[open] > summary { margin-bottom: 10px; }
 .sheet-card { width: 100%; max-width: 620px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; box-shadow: var(--shadow); display: grid; gap: 12px; }
 .sheet-card h2 { margin: 0; font: 600 24px var(--f-disp); }
 .sheet-card p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.set-card { max-height: min(88vh, 760px); overflow-y: auto; overscroll-behavior: contain; }
+.set-card h3 { margin: 6px 0 0; font-size: 13px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.set-ver { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: 15px; }
+.set-ver b { font-size: 17px; }
+.clog { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.clog > li { display: grid; gap: 4px; padding-left: 12px; border-left: 3px solid var(--line-2); }
+.clog > li:first-child { border-left-color: var(--navy); }
+.clog .v { font-weight: 700; font-size: 15px; color: var(--ink); }
+.clog .v span { font-weight: 400; color: var(--ink-3); }
+.clog ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 14px; color: var(--ink-2); }
+.set-foot { position: sticky; bottom: -18px; margin: 0 -18px -18px; padding: 12px 18px; background: var(--surface); border-top: 1px solid var(--line); }
 .sheet-card textarea { width: 100%; min-height: 260px; resize: vertical; font: 400 13px/1.5 var(--f-mono); color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; background: var(--ink); color: var(--surface); padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 700; }
 
@@ -450,6 +461,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adj
       <select class="btn ex-sel" id="exSel" aria-label="Load an example scenario"><option value="">Load example…</option></select>
       <button class="btn" id="btnFvi" type="button">1-9's only</button>
       <button class="btn" id="btnReset" type="button">Start new job</button>
+      <button class="btn" id="btnSet" type="button" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
     </div>
   </div>
 </header>
@@ -473,6 +485,16 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adj
     <p>Copying was blocked here. The text is selected: copy it with your keyboard or long-press.</p>
     <textarea id="sheetText" readonly></textarea>
     <div><button class="btn primary" type="button" id="sheetClose">Close</button></div>
+  </div>
+</div>
+<div class="sheet" id="setSheet" hidden>
+  <div class="sheet-card set-card" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h2 id="setTitle">Settings</h2>
+    <h3>App version</h3>
+    <div class="set-ver" id="setVer"></div>
+    <h3>Change log</h3>
+    <ol class="clog" id="clog"></ol>
+    <div class="set-foot"><button class="btn primary" type="button" id="setClose">Close</button></div>
   </div>
 </div>
 <div class="tpl" id="tpl" hidden>
@@ -2359,9 +2381,35 @@ $('#exSel').addEventListener('change', e => { const v = e.target.value; e.target
 $('#btnReset').addEventListener('click', reset);
 $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
+/* Change log: newest first. The version number matches the offline cache version in sw.js. */
+const CHANGELOG = [
+  { v: 11, d: '15/12/2026', items: ['Settings button on the main screen, showing the app version and this change log.'] },
+  { v: 10, d: '15/12/2026', items: ['Removed “Attending officers” from Job details and from the generated text.'] },
+  { v: 9, d: '15/12/2026', items: ['Simpler decision summary: outcome, numbered reasons, family violence identified and s 30B matters, with entry and any override shown when they apply, and only the items still outstanding.'] },
+  { v: 8, d: '15/12/2026', items: ['The hint under each paste box now names OneForce Core.'] },
+  { v: 7, d: '15/12/2026', items: ['IR number split into Date, Time and PD number boxes, without the format hint.', 'The Persons prompt now points officers to OneForce Core.'] },
+  { v: 6, d: '15/12/2026', items: ['Persons: Role first, then a box to paste the person details copied from the WAPOL app. The name and date of birth fill in from the pasted text, with the surname in capitals.', 'IR number on Job details, printed after the CAD job number in the FVIR.', '1-9’s: a colon after each factor when details follow.', 'Police order restraints print in the narrative only when the officer ticks the include option.', 'New restraint clause 4: monitor, surveil, or track the movements or activities of the protected person(s).'] },
+  { v: 5, d: '06/12/2026', items: ['The optional s 5A(2) examples, s 6A and Definitions dropdowns show as red tabs.'] },
+  { v: 4, d: '06/12/2026', items: ['Exact Restraining Orders Act and Criminal Code wording for child exposure on the main screen.'] },
+  { v: 3, d: '06/12/2026', items: ['“How a child is exposed to family violence (s 6A ROA)” panel added to the FVIR triggers question.'] },
+  { v: 2, d: '06/12/2026', items: ['1-9’s only mode: the FV information questions on their own, with text to copy.'] },
+  { v: 1, d: '06/12/2026', items: ['First release as an installable web app that works offline.'] }
+];
+function openSettings() {
+  const c = CHANGELOG[0];
+  $('#setVer').innerHTML = '<b>Version ' + c.v + '</b><span>Updated ' + esc(c.d) + '</span>';
+  $('#clog').innerHTML = CHANGELOG.map(x => '<li><div class="v">Version ' + x.v + ' <span>· ' + esc(x.d) + '</span></div><ul>' + x.items.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></li>').join('');
+  $('#setSheet').hidden = false;
+  $('#setSheet .set-card').scrollTop = 0;
+  $('#setClose').focus();
+}
+const closeSettings = () => { $('#setSheet').hidden = true; $('#btnSet').focus(); };
+$('#btnSet').addEventListener('click', openSettings);
+$('#setClose').addEventListener('click', closeSettings);
+$('#setSheet').addEventListener('click', e => { if (e.target.id === 'setSheet') closeSettings(); });
 $('#sheetClose').addEventListener('click', () => { $('#sheet').hidden = true; });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('#sheet').hidden = true; });
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#sheet').hidden) { $('#sheet').hidden = true; return; } if (!$('#tpl').hidden) closeTpl(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#setSheet').hidden) { closeSettings(); return; } if (!$('#sheet').hidden) { $('#sheet').hidden = true; return; } if (!$('#tpl').hidden) closeTpl(); });
 document.addEventListener('toggle', e => { if (e.target && e.target.id === 'rtDet') routeOpen = e.target.open; if (e.target && e.target.id === 'chkMore') moreOpen = e.target.open; }, true);
 
 build();
