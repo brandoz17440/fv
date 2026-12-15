@@ -1476,7 +1476,7 @@ function summary() {
 const ROLES = { victim: 'Victim', other: 'Suspect / other party', child: 'Child', witness: 'Witness', otherp: 'Other' };
 const blankPerson = role => ({ paste: '', first: '', mid: '', last: '', dob: '', ed: false, role, phone: '', rel: '', present: '', fa: { own: false, present: false, inv: false } });
 const T0 = () => ({
-  job: { cad: '', irD: '', irT: '', irPD: '', date: '', time: '', addr: '', officers: '', cadText: '' },
+  job: { cad: '', irD: '', irT: '', irPD: '', date: '', time: '', addr: '', cadText: '' },
   relD: '',
   fvir: { obs: '', wit: '' },
   people: [blankPerson('victim'), blankPerson('other')],
@@ -1740,7 +1740,6 @@ function paneJob() {
       fld('PD number', 'job.irPD', { attrs: ' inputmode="numeric" maxlength="5" pattern="[0-9]{5}"' }) + '</div></fieldset>' : '') +
     '<div class="grid2">' + fld('Date attended', 'job.date', { type: 'date', req: true }) + fld('Time attended', 'job.time', { type: 'time', req: true }) + '</div>' +
     fld('Location', 'job.addr', { req: true }) +
-    fld('Attending officers', 'job.officers', { area: true, rows: 2, req: true, hint: 'Names and regimental numbers.' }) +
     fld('Reason for attending / CAD text states', 'job.cadText', { area: true, rows: 3, req: isFvirFmt(), hint: 'Copy the CAD text or summarise why police attended.' });
 }
 function panePeople() {
@@ -1856,7 +1855,6 @@ function missingList() {
   if (!T.job.date) m.push('Date attended');
   if (!T.job.time) m.push('Time attended');
   if (!T.job.addr.trim()) m.push('Location');
-  if (!T.job.officers.trim()) m.push('Attending officers');
   if (!T.people.some(x => x.first.trim())) m.push('A person’s first name');
   if (isCadFmt()) {
     for (const [r, lab] of [['victim', 'Victim'], ['other', 'Other party']]) {
@@ -2029,7 +2027,7 @@ function genFVIR() {
   };
   const byRole = r => T.people.filter(x => x.role === r && (x.first.trim() || x.last.trim()));
   const kids = [...kidsOf().map(childLine), sentence(T.risk.kidsD)];
-  const attend = [J.cad.trim() ? 'CAD job ' + J.cad.trim() + '.' : '', jobIr() ? 'IR ' + jobIr() + '.' : '', (J.date || J.time) ? 'Police attended' + (J.date ? ' on ' + fmtDate(J.date) : '') + (J.time ? ' at ' + fmtTime(J.time) : '') + '.' : '', J.officers.trim() ? 'Attending officers: ' + sentence(J.officers.trim().replace(/\s*\n\s*/g, '; ')) : ''].filter(Boolean).join(' ');
+  const attend = [J.cad.trim() ? 'CAD job ' + J.cad.trim() + '.' : '', jobIr() ? 'IR ' + jobIr() + '.' : '', (J.date || J.time) ? 'Police attended' + (J.date ? ' on ' + fmtDate(J.date) : '') + (J.time ? ' at ' + fmtTime(J.time) : '') + '.' : ''].filter(Boolean).join(' ');
   const obs = [sentence(T.fvir.obs)];
   const wit = [...byRole('witness').map(personLine), T.fvir.wit.trim()];
   const out = [
@@ -2059,7 +2057,6 @@ function genText() {
   if (isBreach(s)) L.push('Incident type: ' + (s.incident === 'fvro' ? 'Breach of family violence restraining order.' : 'Breach of police order.'));
   if (J.cad.trim()) L.push('CAD job: ' + J.cad.trim());
   if (J.addr.trim() || J.date || J.time) L.push('Police attended ' + (J.addr.trim() || 'the location') + (J.date ? ' on ' + fmtDate(J.date) : '') + (J.time ? ' at ' + fmtTime(J.time) : '') + '.');
-  if (J.officers.trim()) L.push('Attending officers: ' + sentence(J.officers.trim().replace(/\s*\n\s*/g, '; ')));
   if (J.cadText.trim()) L.push('Reason for attending / CAD text: ' + sentence(J.cadText));
   const ppl = T.people.filter(x => x.first.trim() || x.last.trim());
   const adults = ppl.filter(x => x.role !== 'child');
@@ -2206,7 +2203,7 @@ let isExample = false;
 function clearExampleFlag() { if (isExample) { isExample = false; $('#exBanner').hidden = true; } }
 /* ---------- example scenarios: fictional people, places and numbers, for testing ---------- */
 const exP = (first, last, dob, role, extra) => Object.assign(blankPerson(role), { first, last, dob, paste: 'Details Copied from Person\nFull Name: ' + last.toUpperCase() + ', ' + first + '\nDOB: ' + fmtDate(dob) }, extra || {});
-function exJob(cad, date, time, addr, cadText) { T.job = { cad, irD: '', irT: '', irPD: '', date, time, addr, officers: 'Example Officer A\nExample Officer B', cadText }; }
+function exJob(cad, date, time, addr, cadText) { T.job = { cad, irD: '', irT: '', irPD: '', date, time, addr, cadText }; }
 function exOff(id, v, agg) { const o = newOffence(id, false); if (v) o.v = v; if (agg) Object.assign(o.agg, agg); S.offences.push(o); }
 function exIncident(v) { S.incident = v; QDEF.incident.after(S, v); }
 function exFvi(now, nowD, parts) {
