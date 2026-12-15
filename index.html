@@ -1409,37 +1409,65 @@ function update() {
 }
 
 /* ---------- summary text ---------- */
+/* Decision summary: a short record of the officer's rationale. Outcome, the answers that decided it,
+   the family violence identified, s 30B matters, entry, any override, then only what is still outstanding. */
+const FV_SHORT = { a: 'Violence, or a threat of violence', b: 'Coerces or controls, or causes fear' };
+const TRIG_SHORT = { offence: 'suspected family violence that is a criminal offence', safety: "a person's safety put at risk" };
+const PO30B_SHORT = { a: 'Protect the person from family violence', b: 'Prevent behaviour causing fear of family violence', c: 'Wellbeing of children', e: 'Accommodation needs', f: 'Hardship the order may cause', g: 'Similar behaviour by anyone involved', h: 'Any other relevant matter' };
 function summary() {
-  const s = S, o = outcome(s), F = flags(s), R = route(s);
-  const L = [];
-  const stamp = new Date().toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' });
-  L.push('FV PATHWAY & NARRATIVE GENERATOR: DECISION SUMMARY');
-  L.push('Generated: ' + stamp);
+  const s = S, k = P(s), c = cat(s), L = [];
+  const n = new Date(), p2 = x => String(x).padStart(2, '0');
+  const stamp = p2(n.getDate()) + '/' + p2(n.getMonth() + 1) + '/' + n.getFullYear() + ' ' + p2(n.getHours()) + ':' + p2(n.getMinutes());
+  const cad = String((T.job && T.job.cad) || '').trim();
+  L.push('FV DECISION SUMMARY');
+  L.push((cad ? 'CAD job ' + cad + ' · ' : '') + stamp);
   L.push('');
-  L.push('RECOMMENDED OUTCOME: ' + o.title + (o.p ? ' [' + o.eyebrow + ']' : ''));
-  if (o.sub) L.push('  ' + o.sub);
-  if (o.basis.length) L.push('  Based on: ' + o.basis.join('; '));
+  const ov = ovActive(s) && s.ov.to;
+  L.push('OUTCOME: ' + (ov ? OV_OPTS[s.ov.to] + ' (officer override)' : k ? OUT_TITLE[k] : 'not yet reached'));
   L.push('');
-  L.push('ROUTE TO OUTCOME (WAPOL FV reporting requirements)');
-  R.forEach(r => L.push('  - [' + r.lane + '] ' + r.text + (r.pending ? ': AWAITING' : r.ans ? ': ' + r.ans : '')));
-  L.push('');
-  L.push('SELECTIONS');
-  if (s.rel) L.push('  Relationship: ' + CAT[cat(s)] + ', ' + lc(relLabel(s)));
-  if (s.incident) L.push('  Incident type: ' + ({ fvro: 'Breach of family violence restraining order', po: 'Breach of police order', other: 'Other family violence incident' })[s.incident]);
-  if (offYes(s)) s.offences.forEach((o, i) => L.push('  Offence ' + (i + 1) + ': ' + offenceText(o)));
-  if (s.rel) L.push('  FVIR triggers: ' + (ftrAny(s) ? ftrList(s).join('; ') : s.ftr.none ? 'None apply' : 'Not answered'));
-  const labs = (id) => (QDEF[id].opts.filter(x => x.v && s[id][x.v]).map(x => x.label + (x.ref ? ' [' + x.ref + ']' : '')));
-  for (const [id, name] of [['fv', 's 5A conduct'], ['fvx', 's 5A(2) examples'], ['trig', 's 62A triggers']]) { const a = labs(id); if (a.length) L.push('  ' + name + ': ' + a.join('; ')); }
-  if (inScope(s)) L.push('  Entry to premises: ' + (anyEntry(s) ? ENTRY.filter(e => s.entry[e.v]).map(e => e.ref + (e.v === 'roa62B' ? (s.entryMode === 'approved' ? ' (senior officer approval)' : s.entryMode === 'urgent' ? ' (urgent entry' + (s.entryRpt.done ? ', reported)' : ', not yet reported)') : ' (approval not recorded)') : '')).join('; ') : 'No entry recorded'));
-  if (s62Show(s)) {
-    if (s.safety) L.push('  Safety concerns held for the victim and/or children: ' + yn(s.safety));
-    if (s.act62C) L.push('  Action taken (s 62C): ' + cap(ACT_SHORT[s.act62C]));
-    const a = labs('po30b'); if (a.length) L.push('  s 30B considered: ' + a.join('; '));
+  const W = [];
+  const wait = 'awaiting answer';
+  if (isBreach(s)) W.push('Incident: ' + (s.incident === 'fvro' ? 'breach of FVRO' : 'breach of police order'));
+  W.push('Relationship: ' + (s.rel ? lc(relLabel(s)) + (/\)$/.test(relLabel(s)) ? ', ' + lc(CAT[c]) : ' (' + lc(CAT[c]) + ')') : wait));
+  if (s.rel) {
+    if (isBreach(s)) W.push('Offence recorded: Yes (breach)');
+    else W.push('Offence recorded: ' + (s.offence ? yn(s.offence) : wait));
+    const offs = offYes(s) ? s.offences.map(o => '   - ' + offenceText(o)) : [];
+    if (offYes(s) && !s.offences.length) offs.push('   - offence not yet selected');
+    const tl = ftrList(s);
+    W.push((tl.length > 1 ? 'FVIR triggers: ' : 'FVIR trigger: ') + (tl.length ? tl.map(lc).join('; ') : s.ftr.none ? 'none apply' : wait));
+    if (s62Show(s)) {
+      W.push('Safety concerns for victim and/or children: ' + (s.safety ? yn(s.safety) : wait));
+      W.push('Action taken: ' + (s.act62C ? ACT_SHORT[s.act62C] + ' (' + ACT_REF[s.act62C] + ')' : wait));
+    }
+    L.push('WHY');
+    let i = 0;
+    W.forEach(w => { L.push(++i + '. ' + w); if (/^Offence recorded/.test(w)) L.push(...offs); });
+  } else { L.push('WHY'); W.forEach((w, i) => L.push((i + 1) + '. ' + w)); }
+  if (fam(s) && !isBreach(s)) {
+    const fv = QDEF.fv.opts.filter(x => s.fv[x.v]).map(x => '- ' + FV_SHORT[x.v]);
+    const ex = QDEF.fvx.opts.filter(x => s.fvx[x.v]).map(x => x.label);
+    if (ex.length) fv.push('- ' + ex.map((x, j) => (j ? lc(x) : x)).join('; '));
+    const tr = QDEF.trig.opts.filter(x => s.trig[x.v]).map(x => TRIG_SHORT[x.v]);
+    if (tr.length) fv.push('- s 62A: ' + tr.join('; '));
+    if (fv.length) L.push('', 'FAMILY VIOLENCE IDENTIFIED (s 5A)', ...fv);
   }
-  L.push('');
-  if (ovActive(s)) { L.push('OFFICER OVERRIDE'); L.push('  Proceeding with: ' + (s.ov.to ? OV_OPTS[s.ov.to] : 'not selected')); L.push('  Recommended: ' + OV_OPTS[recKey(s)]); L.push('  Rationale: ' + (s.ov.why.trim() || 'not entered')); L.push(''); }
-  L.push('ACT AND POLICY CHECKS');
-  F.forEach(x => L.push('  [' + ({ ok: 'DONE', out: 'OUTSTANDING', warn: 'CHECK', apply: 'APPLIES' }[x.lvl]) + '] ' + x.text + (x.ref ? ' (' + x.ref + ')' : '')));
+  if (s62Show(s)) {
+    const m = PO_30B.filter(x => s.po30b[x.v]).map(x => '- ' + PO30B_SHORT[x.v]);
+    if (m.length) L.push('', (poIssued(s) ? 'POLICE ORDER: ' : '') + 's 30B MATTERS CONSIDERED', ...m);
+  }
+  if (anyEntry(s)) {
+    L.push('', 'ENTRY TO PREMISES');
+    ENTRY.filter(e => s.entry[e.v]).forEach(e => L.push('- ' + e.ref + (e.v === 'roa62B' ? (s.entryMode === 'approved' ? ', senior officer approval' : s.entryMode === 'urgent' ? ', urgent entry' + (s.entryRpt.done ? ', reported to a senior officer' : ', not yet reported') : ', approval not recorded') : '')));
+  }
+  if (ovActive(s)) {
+    L.push('', 'OFFICER OVERRIDE');
+    L.push('Recommended: ' + OV_OPTS[recKey(s)]);
+    L.push('Proceeding with: ' + (s.ov.to ? OV_OPTS[s.ov.to] : 'not selected'));
+    L.push('Rationale: ' + (sentence(s.ov.why) || 'not entered'));
+  }
+  const open = flags(s).filter(x => (x.lvl === 'out' || x.lvl === 'warn') && x.ref !== 'Override');
+  if (open.length) L.push('', 'STILL OUTSTANDING', ...open.map(x => '- ' + x.text + (x.ref ? ' (' + x.ref + ')' : '')));
   return L.join('\n');
 }
 
