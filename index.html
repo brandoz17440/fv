@@ -261,6 +261,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 520px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
 .person { border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 12px; background: var(--surface-2); }
+.pblurb { margin: 0; padding: 10px 12px; border: 1px solid var(--line-2); border-left: 4px solid var(--navy); border-radius: 8px; background: var(--surface); font-size: 14px; color: var(--ink-2); }
+.pblurb b { color: var(--ink); }
+.prow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: -4px; }
+.pread { margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); font-size: 14px; color: var(--ink-2); }
+.pread b { color: var(--ink); }
+.pread.warn { border-color: var(--warn); background: var(--warn-soft); color: var(--ink); }
+details.pedit > summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--ink-2); padding: 4px 0; }
+details.pedit[open] > summary { margin-bottom: 10px; }
 .person-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 600 15px/1.2 var(--f-disp); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
 .yn { display: flex; gap: 8px; flex-wrap: wrap; }
 .yn label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 7px; cursor: pointer; background: var(--surface); font-size: 15px; }
@@ -1436,15 +1444,15 @@ function summary() {
 
 /* ---------- template workflow ---------- */
 const ROLES = { victim: 'Victim', other: 'Suspect / other party', child: 'Child', witness: 'Witness', otherp: 'Other' };
-const blankPerson = role => ({ first: '', last: '', dob: '', role, phone: '', rel: '', present: '', fa: { own: false, present: false, inv: false } });
+const blankPerson = role => ({ paste: '', first: '', mid: '', last: '', dob: '', ed: false, role, phone: '', rel: '', present: '', fa: { own: false, present: false, inv: false } });
 const T0 = () => ({
-  job: { cad: '', date: '', time: '', addr: '', officers: '', cadText: '' },
+  job: { cad: '', ir: '', date: '', time: '', addr: '', officers: '', cadText: '' },
   relD: '',
   fvir: { obs: '', wit: '' },
   people: [blankPerson('victim'), blankPerson('other')],
   narrative: '',
   risk: { kidsD: '', fa: '', faOther: '', faLic: '', faD: '', faSz: '', faAuth: { b62: false, e62: false, s14: false, fa346: false, oth: false }, faGr: { a: false, b: false, c: false, d: false }, fa347: false, faOthT: '', faFrom: '', faItems: '', faTold: false, faRcpt: false, faRcptNo: '', faIr: '', faNoWhy: '' },
-  act: { entrySO: '', entryWhy: '', entrySO133: '', boNum: '', br: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, poNum: '', poHrs: '72', poSrvDate: '', poSrvTime: '', rptNo: false, crisis: false, r: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, reasons: '', poNotes: '', advice: '', other: '' },
+  act: { entrySO: '', entryWhy: '', entrySO133: '', boNum: '', br: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, c5: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, poNum: '', poHrs: '72', poInc: false, poSrvDate: '', poSrvTime: '', rptNo: false, crisis: false, r: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, c5: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, reasons: '', poNotes: '', advice: '', other: '' },
   fvi: fviBlank(),
   fviOut: { text: '', edited: false },
   text: '', edited: false
@@ -1478,13 +1486,14 @@ const fid = bind => 'tf-' + bind.replace(/\./g, '-');
 function fld(label, bind, o = {}) {
   const id = fid(bind), v = getPath(bind) || '';
   let ctl;
-  if (o.area) ctl = '<textarea id="' + id + '" data-bind="' + bind + '" rows="' + (o.rows || 3) + '">' + esc(v) + '</textarea>';
+  if (o.area) ctl = '<textarea id="' + id + '" data-bind="' + bind + '" rows="' + (o.rows || 3) + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + (o.attrs || '') + '>' + esc(v) + '</textarea>';
   else if (o.select) ctl = '<select id="' + id + '" data-bind="' + bind + '">' + Object.entries(o.select).map(([k, l]) => '<option value="' + k + '"' + (v === k ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>';
   else ctl = '<input id="' + id + '" data-bind="' + bind + '" type="' + (o.type || 'text') + '" value="' + esc(v) + '" autocomplete="off"' + (o.attrs || '') + '>';
   return '<div class="fld"><label class="l" for="' + id + '">' + esc(label) + (o.req ? ' <span class="req" aria-hidden="true">*</span>' : '') + '</label>' + (o.hint ? '<span class="h">' + esc(o.hint) + '</span>' : '') + ctl + '</div>';
 }
 
 /* Police order restraints: clause wording as supplied; *VARIABLES* become fill-in boxes */
+const CL_MON = 'monitor, surveil, or track the movements or activities of the protected person(s) by any means, including through the use of technology,';
 /* Order clauses: wording as supplied for police orders; *VARIABLES* become fill-in boxes.
    key 'r' = restraints of a police order being issued; key 'br' = conditions breached (FVRO or police order). */
 function restraintPane(key, title, hint) {
@@ -1498,8 +1507,9 @@ function restraintPane(key, title, hint) {
     row('c1', 1, 'communicate, or attempt to communicate, by whatever means with the person protected by this order,') +
     row('c2', 2, 'enter or remain upon ' + inl('c2addr', 'c2', 'addr', 'Address', false) + ', or any other premises where the person protected lives or works, or be within ' + inl('c2m', 'c2', '', 'Metres from premises boundary', true) + ' metres of the nearest external boundary of such premises unless in company with Police,') +
     row('c3', 3, 'approach or remain within ' + inl('c3m', 'c3', '', 'Metres from the person protected', true) + ' metres of the person protected unless in company with Police,') +
-    row('c4', 4, 'cause or allow any other person to engage in conduct of the type referred to in any of the preceding paragraphs of this order,') +
-    custom('x1', 'x1t', 5) + custom('x2', 'x2t', 6) + custom('x3', 'x3t', 7) +
+    row('c5', 4, CL_MON) +
+    row('c4', 5, 'cause or allow any other person to engage in conduct of the type referred to in any of the preceding paragraphs of this order,') +
+    custom('x1', 'x1t', 6) + custom('x2', 'x2t', 7) + custom('x3', 'x3t', 8) +
     '</div></fieldset>';
 }
 function restraintLines(key) {
@@ -1508,23 +1518,66 @@ function restraintLines(key) {
   if (r.c1) out.push('communicate, or attempt to communicate, by whatever means with the person protected by this order,');
   if (r.c2) out.push('enter or remain upon ' + v(r.c2addr, '[address]') + ', or any other premises where the person protected lives or works, or be within ' + v(r.c2m, '[number]') + ' metres of the nearest external boundary of such premises unless in company with Police,');
   if (r.c3) out.push('approach or remain within ' + v(r.c3m, '[number]') + ' metres of the person protected unless in company with Police,');
+  if (r.c5) out.push(CL_MON);
   if (r.c4) out.push('cause or allow any other person to engage in conduct of the type referred to in any of the preceding paragraphs of this order,');
   for (const [k, tk] of [['x1', 'x1t'], ['x2', 'x2t'], ['x3', 'x3t']]) if (r[k]) out.push(v(r[tk], '[custom clause]'));
   return out;
 }
 function restraintMissing(key, noneLabel, itemLabel) {
   const r = T.act[key], m = [];
-  if (!(r.c1 || r.c2 || r.c3 || r.c4 || r.x1 || r.x2 || r.x3)) m.push(noneLabel);
+  if (!(r.c1 || r.c2 || r.c3 || r.c4 || r.c5 || r.x1 || r.x2 || r.x3)) m.push(noneLabel);
   if (r.c2 && !r.c2addr.trim()) m.push(itemLabel + ' 2: address');
   if (r.c2 && !r.c2m.trim()) m.push(itemLabel + ' 2: metres');
   if (r.c3 && !r.c3m.trim()) m.push(itemLabel + ' 3: metres');
-  [['x1', 'x1t', 5], ['x2', 'x2t', 6], ['x3', 'x3t', 7]].forEach(([k, tk, n]) => { if (r[k] && !r[tk].trim()) m.push(itemLabel + ' ' + n + ': wording'); });
+  [['x1', 'x1t', 6], ['x2', 'x2t', 7], ['x3', 'x3t', 8]].forEach(([k, tk, n]) => { if (r[k] && !r[tk].trim()) m.push(itemLabel + ' ' + n + ': wording'); });
   return m;
 }
 
 
 /* firearms: who owns, has present or is involved, and any seizure (Restraining Orders Act 1997; Firearms Act 2024 s 346 as summarised in 28 Weeks V17.0) */
-const nameOf = x => [x.first.trim(), x.last.trim()].filter(Boolean).join(' ') || 'Unnamed person';
+const nameOf = x => [x.first.trim(), String(x.mid || '').trim(), x.last.trim().toUpperCase()].filter(Boolean).join(' ') || 'Unnamed person';
+/* Person details copied from the WAPOL app, for example:
+     Details Copied from Person
+     Full Name: SMITH, John David
+     DOB: 25/12/1976 (49 Male)
+     Current Address: ...
+     Primary Phone Number: ...
+   Reads the name and date of birth whether the labels arrive on separate lines or run together on one line. */
+const PASTE_NEXT = '(?=\\s*(?:Full Name|DOB|Date of Birth|Current Address|Primary Phone Number)\\s*:|\\n|$)';
+function parsePerson(txt) {
+  const t = String(txt || '').replace(/\r/g, ''), out = {};
+  const nm = t.match(new RegExp('Full Name\\s*:\\s*([^\\n]*?)' + PASTE_NEXT, 'i'));
+  if (nm) {
+    const v = nm[1].trim().replace(/\s+/g, ' ');
+    let last = '', given = [];
+    if (v.includes(',')) { last = v.slice(0, v.indexOf(',')).trim(); given = v.slice(v.indexOf(',') + 1).trim().split(' ').filter(Boolean); }
+    else {
+      const w = v.split(' ').filter(Boolean), caps = w.filter(x => /[A-Z]/.test(x) && x === x.toUpperCase() && x.length > 1);
+      if (caps.length && caps.length < w.length) { last = caps.join(' '); given = w.filter(x => !caps.includes(x)); }
+      else { last = w.length > 1 ? w.pop() : ''; given = w; }
+    }
+    if (last || given.length) { out.last = last; out.first = given[0] || ''; out.mid = given.slice(1).join(' '); }
+  }
+  const db = t.match(/(?:DOB|Date of Birth)\s*:\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/i);
+  if (db) { const d = +db[1], m = +db[2]; if (d >= 1 && d <= 31 && m >= 1 && m <= 12) out.dob = db[3] + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+  return out;
+}
+function applyPaste(x) {
+  const p = parsePerson(x.paste);
+  if ('last' in p) { x.first = p.first; x.mid = p.mid; x.last = p.last; }
+  if (p.dob) x.dob = p.dob;
+  return p;
+}
+function preadHtml(x, i) {
+  const has = x.first.trim() || x.last.trim();
+  const p = x.paste.trim() ? parsePerson(x.paste) : null;
+  const gaps = p ? [!('last' in p) ? 'Full Name' : '', !p.dob ? 'DOB' : ''].filter(Boolean) : [];
+  let t;
+  if (has) t = 'In the narrative: <b>' + esc(nameOf(x)) + '</b>' + (x.dob ? ', DOB ' + esc(fmtDate(x.dob)) : ', <b>no date of birth</b>');
+  else t = p ? 'No name read yet.' : 'Nothing pasted yet.';
+  if (gaps.length) t += ' ' + gaps.join(' and ') + ' not found in the pasted text. Check it, or enter the detail below.';
+  return '<p class="pread' + (gaps.length || (p && !has) ? ' warn' : '') + '" id="pread-' + i + '" aria-live="polite">' + t + '</p>';
+}
 const FA_AUTH = [
   { k: 'b62', ref: 'ROA s 62B(2)(c)', label: 'Weapon found on the premises or on a person, reasonably suspected to have been used, or that may be used, to commit family violence',
     txt: 's 62B(2)(c) Restraining Orders Act 1997, being a weapon reasonably suspected to have been used, or that may be used, to commit family violence' },
@@ -1650,16 +1703,22 @@ const isCadFmt = () => effKey(S) === 'cad';
 function paneJob() {
   return '<h3>Job details</h3>' +
     fld('CAD job number', 'job.cad', { req: true }) +
+    (isFvirFmt() ? fld('IR number', 'job.ir', { hint: 'DDMMYYxxxx*****: date, 24-hour time, then the officer’s 5-digit PD number (15 digits). Goes into the FVIR text with the CAD job number.', attrs: ' inputmode="numeric" maxlength="15" pattern="[0-9]{15}"' }) : '') +
     '<div class="grid2">' + fld('Date attended', 'job.date', { type: 'date', req: true }) + fld('Time attended', 'job.time', { type: 'time', req: true }) + '</div>' +
     fld('Location', 'job.addr', { req: true }) +
     fld('Attending officers', 'job.officers', { area: true, rows: 2, req: true, hint: 'Names and regimental numbers.' }) +
     fld('Reason for attending / CAD text states', 'job.cadText', { area: true, rows: 3, req: isFvirFmt(), hint: 'Copy the CAD text or summarise why police attended.' });
 }
 function panePeople() {
-  return '<h3>Persons involved</h3><p class="h" style="margin:0;color:var(--ink-3);font-size:14px">The generated text refers to each person by first name.' + (isCadFmt() ? ' A CAD write-off needs the full name and date of birth of the victim and the other party.' : '') + '</p>' +
+  return '<h3>Persons involved</h3><p class="pblurb"><b>Copy, then paste.</b> In the WAPOL app, copy the person’s details, then paste them into that person’s box below. The name and date of birth fill in from the pasted text. The generated text refers to each person by first name.' + (isCadFmt() ? ' A CAD write-off needs the full name and date of birth of the victim and the other party.' : '') + '</p>' +
     T.people.map((x, i) => '<div class="person"><div class="person-h"><span>Person ' + (i + 1) + '</span>' + (T.people.length > 1 ? '<button class="btn sm" type="button" data-rm="' + i + '">Remove</button>' : '') + '</div>' +
-      '<div class="grid2">' + fld('First name', 'people.' + i + '.first', { req: i === 0 }) + fld('Surname', 'people.' + i + '.last') +
-      fld('Date of birth', 'people.' + i + '.dob', { type: 'date' }) + fld('Role', 'people.' + i + '.role', { select: ROLES }) + '</div>' +
+      fld('Role', 'people.' + i + '.role', { select: ROLES }) +
+      fld('Person details', 'people.' + i + '.paste', { area: true, rows: 5, hint: 'Paste the details copied from the WAPOL app.', ph: 'Full Name: SURNAME, Given names\nDOB: DD/MM/YYYY', attrs: ' autocomplete="off" spellcheck="false"' }) +
+      '<div class="prow"><button class="btn sm" type="button" data-paste="' + i + '">Paste from clipboard</button></div>' +
+      preadHtml(x, i) +
+      '<details class="pedit" data-i="' + i + '"' + (x.ed ? ' open' : '') + '><summary>Enter or correct the name and date of birth</summary><div class="grid2">' +
+        fld('First name', 'people.' + i + '.first', { req: i === 0 }) + fld('Middle name(s)', 'people.' + i + '.mid') +
+        fld('Surname', 'people.' + i + '.last', { hint: 'Shown in capitals in the generated text.' }) + fld('Date of birth', 'people.' + i + '.dob', { type: 'date' }) + '</div></details>' +
       (x.role === 'child' ? '<div class="grid2">' + fld('Relationship to the parties', 'people.' + i + '.rel', { hint: 'For example: son of the victim and the suspect.' }) +
         fld('Present at this incident', 'people.' + i + '.present', { select: { '': 'Select…', yes: 'Yes', no: 'No' } }) + '</div>' : '') +
       fld('Contact details', 'people.' + i + '.phone', { hint: 'Phone or other contact.' }) + '</div>').join('') +
@@ -1707,7 +1766,7 @@ function fviLines() {
     const G = F[g.k];
     const picked = g.items.map((t, i) => ({ t, i })).filter(x => G.sel[x.i]);
     if (!picked.length) continue;
-    L.push(g.out + ':', ...picked.map(x => '- ' + x.t + '.' + (String(G.det[x.i] || '').trim() ? ' ' + sentence(G.det[x.i]) : '')));
+    L.push(g.out + ':', ...picked.map(x => '- ' + x.t + (String(G.det[x.i] || '').trim() ? ': ' + sentence(G.det[x.i]) : '.')));
   }
   return L;
 }
@@ -1745,7 +1804,8 @@ function paneAct() {
     h += fld('Police order number', 'act.poNum', { req: true }) +
       '<div class="grid2">' + fld('Duration (hours)', 'act.poHrs', { type: 'number', hint: '72 or fewer. Runs from service (s 30F).' }) + '<span></span>' +
       fld('Served: date', 'act.poSrvDate', { type: 'date' }) + fld('Served: time', 'act.poSrvTime', { type: 'time' }) + '</div>' +
-      restraintPane('r', 'Police order restraints', 'Tick each restraint in the order. Typing in a box ticks its restraint.');
+      '<fieldset class="fld"><legend class="l">Police order restraints</legend><span class="h">Optional. Tick to list the restraints imposed in the generated text.</span><div class="chk-list">' + chk('act.poInc', 'Include the restraints imposed in the narrative', true) + '</div></fieldset>' +
+      (T.act.poInc ? restraintPane('r', 'Restraints imposed', 'Tick each restraint in the order. Typing in a box ticks its restraint.') : '');
   }
   if (s62Show(S) && S.act62C && S.act62C !== 'reasons') h += fld(S.act62C === 'po' ? 'Police order notes' : 'Application notes', 'act.poNotes', { area: true, rows: 3, hint: 'Optional. Terms, service or other detail about the action taken.' });
   if (fam(S)) h += '<fieldset class="fld"><legend class="l">Aftercare</legend><div class="chk-list">' +
@@ -1781,6 +1841,7 @@ function missingList() {
   if (offYes(S)) m.push(...offenceIssues(S));
   if (isBreach(S) && !T.act.boNum.trim()) m.push(S.incident === 'fvro' ? 'FVRO number' : 'Breached police order number');
   if (isFvirFmt() && !T.job.cadText.trim()) m.push('Reason for attending / CAD text');
+  if (isFvirFmt() && String(T.job.ir || '').trim() && !irValid(T.job.ir)) m.push('IR number format (DDMMYYxxxx*****)');
   if (!T.risk.fa) m.push('Firearms owned, present or involved');
   if (T.risk.fa === 'yes') {
     const R = T.risk;
@@ -1801,7 +1862,7 @@ function missingList() {
   if (kidsExp(S) && !kidsOf().length) m.push('Child(ren) in the Persons step');
   if (isCadFmt() && !actionLines(S, true).length) m.push('Police actions taken');
   if (poIssued(S) && !T.act.poNum.trim()) m.push('Police order number');
-  if (poIssued(S)) m.push(...restraintMissing('r', 'Police order restraints', 'Restraint'));
+  if (poIssued(S) && T.act.poInc) m.push(...restraintMissing('r', 'Police order restraints', 'Restraint'));
   if (isBreach(S)) m.push(...restraintMissing('br', 'Condition(s) breached', 'Condition'));
   return m;
 }
@@ -1899,7 +1960,7 @@ function actionLines(s, noReasons) {
       const hrs = String(A.poHrs || '').trim();
       al.push('Police order issued' + (A.poNum.trim() ? ', number ' + A.poNum.trim() : '') + (hrs ? ', duration ' + hrs + ' hours' : '') + ' (s30A ROA).');
       if (A.poSrvDate || A.poSrvTime) al.push('Police order served' + (bound ? ' on ' + bound.first.trim() : '') + (A.poSrvDate ? ' on ' + fmtDate(A.poSrvDate) : '') + (A.poSrvTime ? ' at ' + fmtTime(A.poSrvTime) : '') + '.');
-      const rl2 = restraintLines('r');
+      const rl2 = A.poInc ? restraintLines('r') : [];
       if (rl2.length) al.push('Restraints imposed' + (bound ? ' on ' + bound.first.trim() : '') + ' (s30C ROA):', ...rl2.map((c, i) => (i + 1) + '. ' + c));
     }
     if (s.act62C === 'tel') al.push('Telephone application made to an authorised magistrate (s18(1)(a) ROA).');
@@ -1934,7 +1995,7 @@ function genFVIR() {
   };
   const byRole = r => T.people.filter(x => x.role === r && (x.first.trim() || x.last.trim()));
   const kids = [...kidsOf().map(childLine), sentence(T.risk.kidsD)];
-  const attend = [J.cad.trim() ? 'CAD job ' + J.cad.trim() + '.' : '', (J.date || J.time) ? 'Police attended' + (J.date ? ' on ' + fmtDate(J.date) : '') + (J.time ? ' at ' + fmtTime(J.time) : '') + '.' : '', J.officers.trim() ? 'Attending officers: ' + sentence(J.officers.trim().replace(/\s*\n\s*/g, '; ')) : ''].filter(Boolean).join(' ');
+  const attend = [J.cad.trim() ? 'CAD job ' + J.cad.trim() + '.' : '', String(J.ir || '').trim() ? 'IR ' + String(J.ir).replace(/\s/g, '') + '.' : '', (J.date || J.time) ? 'Police attended' + (J.date ? ' on ' + fmtDate(J.date) : '') + (J.time ? ' at ' + fmtTime(J.time) : '') + '.' : '', J.officers.trim() ? 'Attending officers: ' + sentence(J.officers.trim().replace(/\s*\n\s*/g, '; ')) : ''].filter(Boolean).join(' ');
   const obs = [sentence(T.fvir.obs)];
   const wit = [...byRole('witness').map(personLine), T.fvir.wit.trim()];
   const out = [
@@ -2051,6 +2112,13 @@ $('#tplBody').addEventListener('input', e => {
   const b = el.getAttribute('data-bind'); if (!b) return;
   if (el.type === 'checkbox') { setPath(b, el.checked); const row = el.closest('.rrow'); if (row) row.classList.toggle('on', el.checked); if (el.hasAttribute('data-rr')) renderTpl(el.id, true); return; }
   setPath(b, el.value);
+  const pm = b.match(/^people\.(\d+)\.(paste|first|mid|last|dob)$/);
+  if (pm) {
+    const i = +pm[1], x = T.people[i];
+    if (pm[2] === 'paste') { applyPaste(x); for (const k of ['first', 'mid', 'last', 'dob']) { const f = document.getElementById(fid('people.' + i + '.' + k)); if (f) f.value = x[k]; } }
+    const r = document.getElementById('pread-' + i); if (r) r.outerHTML = preadHtml(x, i);
+    return;
+  }
   const auto = el.getAttribute('data-auto');
   if (auto && el.value.trim()) { const [ak, ck] = auto.split(':'); if (!T.act[ak][ck]) { T.act[ak][ck] = true; const cb = document.getElementById('rc-' + ak + '-' + ck); if (cb) { cb.checked = true; cb.closest('.rrow').classList.add('on'); } } }
   if (el.type === 'radio') renderTpl(el.id, true);
@@ -2061,11 +2129,23 @@ $('#tplBody').addEventListener('change', e => {
 });
 $('#tplBody').addEventListener('click', e => {
   if (e.target.closest('[data-add]')) { T.people.push(blankPerson('other')); renderTpl(null, true); const pc = $('#tplBody').querySelectorAll('.person'); if (pc.length) pc[pc.length - 1].scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }); return; }
+  const pb = e.target.closest('[data-paste]');
+  if (pb) {
+    const i = +pb.getAttribute('data-paste'), x = T.people[i];
+    (async () => {
+      let txt = '';
+      try { txt = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : ''; } catch (_) { txt = ''; }
+      if (!txt.trim()) { toast('Couldn’t read the clipboard here. Press and hold the box, then choose Paste.'); const f = document.getElementById(fid('people.' + i + '.paste')); if (f) f.focus(); return; }
+      x.paste = txt; applyPaste(x); renderTpl(null, true);
+    })();
+    return;
+  }
   const rm = e.target.closest('[data-rm]'); if (rm) { T.people.splice(+rm.getAttribute('data-rm'), 1); renderTpl(null, true); return; }
   if (e.target.closest('#tplCopy')) { copyText($('#tplOut').value, 'Text copied'); return; }
   if (e.target.closest('#tplRebuild')) { outStore().edited = false; renderTpl(null, true); return; }
   if (e.target.closest('[data-stdreason]')) { T.act.reasons = STD_REASON(); renderTpl(null, true); return; }
 });
+$('#tplBody').addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details.pedit')) { const x = T.people[+d.getAttribute('data-i')]; if (x) x.ed = d.open; } }, true);
 $('#tplSteps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) gotoStep(+b.getAttribute('data-step')); });
 $('#tplBack').addEventListener('click', () => gotoStep(tStep - 1));
 $('#tplNext').addEventListener('click', () => { if (tStep === steps().length - 1) closeTpl(); else gotoStep(tStep + 1); });
@@ -2091,8 +2171,8 @@ function go(id) {
 let isExample = false;
 function clearExampleFlag() { if (isExample) { isExample = false; $('#exBanner').hidden = true; } }
 /* ---------- example scenarios: fictional people, places and numbers, for testing ---------- */
-const exP = (first, last, dob, role, extra) => Object.assign(blankPerson(role), { first, last, dob }, extra || {});
-function exJob(cad, date, time, addr, cadText) { T.job = { cad, date, time, addr, officers: 'Example Officer A\nExample Officer B', cadText }; }
+const exP = (first, last, dob, role, extra) => Object.assign(blankPerson(role), { first, last, dob, paste: 'Details Copied from Person\nFull Name: ' + last.toUpperCase() + ', ' + first + '\nDOB: ' + fmtDate(dob) }, extra || {});
+function exJob(cad, date, time, addr, cadText) { T.job = { cad, ir: '', date, time, addr, officers: 'Example Officer A\nExample Officer B', cadText }; }
 function exOff(id, v, agg) { const o = newOffence(id, false); if (v) o.v = v; if (agg) Object.assign(o.agg, agg); S.offences.push(o); }
 function exIncident(v) { S.incident = v; QDEF.incident.after(S, v); }
 function exFvi(now, nowD, parts) {
@@ -2117,7 +2197,7 @@ const EXAMPLES = [
     Object.assign(T.risk, { kidsD: 'Riley was in the lounge room and heard the shouting', fa: 'yes', faLic: 'Casey Sample, firearms licence EXAMPLE-LIC-0001', faD: '2 rifles stored in a gun safe at the address', faSz: 'yes', faFrom: 'p1', faItems: '2 x bolt-action rifles (serials EX-001, EX-002), 1 box of ammunition, firearms licence card', faRcpt: true, faRcptNo: 'EXAMPLE-R-0001', faIr: '081026194512345' });
     T.risk.faAuth.fa346 = true; T.risk.faGr.c = true;
     T.act.advice = 'Jordan was told how to apply for an FVRO';
-    Object.assign(T.act, { poNum: 'EXAMPLE-PO-0001', poHrs: '72', poSrvDate: '2026-10-08', poSrvTime: '19:45', rptNo: true, crisis: true });
+    Object.assign(T.act, { poNum: 'EXAMPLE-PO-0001', poInc: true, poHrs: '72', poSrvDate: '2026-10-08', poSrvTime: '19:45', rptNo: true, crisis: true });
     Object.assign(T.act.r, { c1: true, c2: true, c2addr: '1 Sample Street, Example WA', c2m: '50', c3: true, c3m: '50', c4: true });
     exFvi('no', '', { cc: { 2: 'Casey has made repeated derogatory remarks towards Jordan over recent weeks', 4: 'Casey has stopped Jordan from visiting family' }, fear: { 2: 'Jordan stated being fearful of Casey' } });
   } },
@@ -2256,7 +2336,7 @@ document.addEventListener('toggle', e => { if (e.target && e.target.id === 'rtDe
 build();
 buildOv();
 update();
-window.__fv = { get S() { return S; }, get T() { return T; }, examples: EXAMPLES.map(x => ({ id: x.id, name: x.name, expect: x.expect, ov: x.ov || '' })), loadExample, recKey: () => recKey(S), effKey: () => effKey(S), outcome: () => outcome(S), flags: () => flags(S), route: () => route(S), summary, genText: () => genText() };
+window.__fv = { get S() { return S; }, get T() { return T; }, examples: EXAMPLES.map(x => ({ id: x.id, name: x.name, expect: x.expect, ov: x.ov || '' })), loadExample, recKey: () => recKey(S), effKey: () => effKey(S), outcome: () => outcome(S), flags: () => flags(S), route: () => route(S), summary, genText: () => genText(), parsePerson };
 })();
 </script>
 <script>
