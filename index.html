@@ -1538,7 +1538,7 @@ function restraintMissing(key, noneLabel, itemLabel) {
 
 /* firearms: who owns, has present or is involved, and any seizure (Restraining Orders Act 1997; Firearms Act 2024 s 346 as summarised in 28 Weeks V17.0) */
 const nameOf = x => [x.first.trim(), String(x.mid || '').trim(), x.last.trim().toUpperCase()].filter(Boolean).join(' ') || 'Unnamed person';
-/* Person details copied from the WAPOL app, for example:
+/* Person details copied from OneForce Core, for example:
      Details Copied from Person
      Full Name: SMITH, John David
      DOB: 25/12/1976 (49 Male)
@@ -1719,7 +1719,7 @@ function panePeople() {
   return '<h3>Persons involved</h3><p class="pblurb"><b>Copy, then paste.</b> In OneForce Core, copy the person details and then return to this app and paste the details.' + (isCadFmt() ? ' A CAD write-off needs the full name and date of birth of the victim and the other party.' : '') + '</p>' +
     T.people.map((x, i) => '<div class="person"><div class="person-h"><span>Person ' + (i + 1) + '</span>' + (T.people.length > 1 ? '<button class="btn sm" type="button" data-rm="' + i + '">Remove</button>' : '') + '</div>' +
       fld('Role', 'people.' + i + '.role', { select: ROLES }) +
-      fld('Person details', 'people.' + i + '.paste', { area: true, rows: 5, hint: 'Paste the details copied from the WAPOL app.', ph: 'Full Name: SURNAME, Given names\nDOB: DD/MM/YYYY', attrs: ' autocomplete="off" spellcheck="false"' }) +
+      fld('Person details', 'people.' + i + '.paste', { area: true, rows: 5, hint: 'Paste the details copied from OneForce Core.', ph: 'Full Name: SURNAME, Given names\nDOB: DD/MM/YYYY', attrs: ' autocomplete="off" spellcheck="false"' }) +
       '<div class="prow"><button class="btn sm" type="button" data-paste="' + i + '">Paste from clipboard</button></div>' +
       preadHtml(x, i) +
       '<details class="pedit" data-i="' + i + '"' + (x.ed ? ' open' : '') + '><summary>Enter or correct the name and date of birth</summary><div class="grid2">' +
