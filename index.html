@@ -258,6 +258,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .fld input, .fld select, .fld textarea { width: 100%; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 7px; padding: 9px 10px; min-height: 42px; }
 .fld textarea { resize: vertical; line-height: 1.5; }
 .fld input:focus, .fld select:focus, .fld textarea:focus { outline: 2px solid var(--nip); outline-offset: 1px; border-color: var(--nip); }
+.ir3 { display: grid; grid-template-columns: 6fr 4fr 5fr; gap: 10px; margin-top: 2px; }
+.ir3 .l { font-weight: 400; color: var(--ink-2); }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 520px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
 .person { border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 12px; background: var(--surface-2); }
@@ -1446,7 +1448,7 @@ function summary() {
 const ROLES = { victim: 'Victim', other: 'Suspect / other party', child: 'Child', witness: 'Witness', otherp: 'Other' };
 const blankPerson = role => ({ paste: '', first: '', mid: '', last: '', dob: '', ed: false, role, phone: '', rel: '', present: '', fa: { own: false, present: false, inv: false } });
 const T0 = () => ({
-  job: { cad: '', ir: '', date: '', time: '', addr: '', officers: '', cadText: '' },
+  job: { cad: '', irD: '', irT: '', irPD: '', date: '', time: '', addr: '', officers: '', cadText: '' },
   relD: '',
   fvir: { obs: '', wit: '' },
   people: [blankPerson('victim'), blankPerson('other')],
@@ -1639,6 +1641,7 @@ function faPane(noHead) {
   return h;
 }
 /* IR number: DDMMYY + HHMM (24-hour) + 5-digit PD number */
+const jobIr = () => ['irD', 'irT', 'irPD'].map(k => String(T.job[k] || '').replace(/\s/g, '')).join('');
 function irValid(v) {
   v = String(v).replace(/\s/g, '');
   if (!/^\d{15}$/.test(v)) return false;
@@ -1703,14 +1706,17 @@ const isCadFmt = () => effKey(S) === 'cad';
 function paneJob() {
   return '<h3>Job details</h3>' +
     fld('CAD job number', 'job.cad', { req: true }) +
-    (isFvirFmt() ? fld('IR number', 'job.ir', { hint: 'DDMMYYxxxx*****: date, 24-hour time, then the officer’s 5-digit PD number (15 digits). Goes into the FVIR text with the CAD job number.', attrs: ' inputmode="numeric" maxlength="15" pattern="[0-9]{15}"' }) : '') +
+    (isFvirFmt() ? '<fieldset class="fld"><legend class="l">IR number</legend><div class="ir3">' +
+      fld('Date', 'job.irD', { attrs: ' inputmode="numeric" maxlength="6" pattern="[0-9]{6}"' }) +
+      fld('Time', 'job.irT', { attrs: ' inputmode="numeric" maxlength="4" pattern="[0-9]{4}"' }) +
+      fld('PD number', 'job.irPD', { attrs: ' inputmode="numeric" maxlength="5" pattern="[0-9]{5}"' }) + '</div></fieldset>' : '') +
     '<div class="grid2">' + fld('Date attended', 'job.date', { type: 'date', req: true }) + fld('Time attended', 'job.time', { type: 'time', req: true }) + '</div>' +
     fld('Location', 'job.addr', { req: true }) +
     fld('Attending officers', 'job.officers', { area: true, rows: 2, req: true, hint: 'Names and regimental numbers.' }) +
     fld('Reason for attending / CAD text states', 'job.cadText', { area: true, rows: 3, req: isFvirFmt(), hint: 'Copy the CAD text or summarise why police attended.' });
 }
 function panePeople() {
-  return '<h3>Persons involved</h3><p class="pblurb"><b>Copy, then paste.</b> In the WAPOL app, copy the person’s details, then paste them into that person’s box below. The name and date of birth fill in from the pasted text. The generated text refers to each person by first name.' + (isCadFmt() ? ' A CAD write-off needs the full name and date of birth of the victim and the other party.' : '') + '</p>' +
+  return '<h3>Persons involved</h3><p class="pblurb"><b>Copy, then paste.</b> In OneForce Core, copy the person details and then return to this app and paste the details.' + (isCadFmt() ? ' A CAD write-off needs the full name and date of birth of the victim and the other party.' : '') + '</p>' +
     T.people.map((x, i) => '<div class="person"><div class="person-h"><span>Person ' + (i + 1) + '</span>' + (T.people.length > 1 ? '<button class="btn sm" type="button" data-rm="' + i + '">Remove</button>' : '') + '</div>' +
       fld('Role', 'people.' + i + '.role', { select: ROLES }) +
       fld('Person details', 'people.' + i + '.paste', { area: true, rows: 5, hint: 'Paste the details copied from the WAPOL app.', ph: 'Full Name: SURNAME, Given names\nDOB: DD/MM/YYYY', attrs: ' autocomplete="off" spellcheck="false"' }) +
@@ -1841,7 +1847,7 @@ function missingList() {
   if (offYes(S)) m.push(...offenceIssues(S));
   if (isBreach(S) && !T.act.boNum.trim()) m.push(S.incident === 'fvro' ? 'FVRO number' : 'Breached police order number');
   if (isFvirFmt() && !T.job.cadText.trim()) m.push('Reason for attending / CAD text');
-  if (isFvirFmt() && String(T.job.ir || '').trim() && !irValid(T.job.ir)) m.push('IR number format (DDMMYYxxxx*****)');
+  if (isFvirFmt() && jobIr() && !irValid(jobIr())) m.push('IR number: date, time and PD number');
   if (!T.risk.fa) m.push('Firearms owned, present or involved');
   if (T.risk.fa === 'yes') {
     const R = T.risk;
@@ -1995,7 +2001,7 @@ function genFVIR() {
   };
   const byRole = r => T.people.filter(x => x.role === r && (x.first.trim() || x.last.trim()));
   const kids = [...kidsOf().map(childLine), sentence(T.risk.kidsD)];
-  const attend = [J.cad.trim() ? 'CAD job ' + J.cad.trim() + '.' : '', String(J.ir || '').trim() ? 'IR ' + String(J.ir).replace(/\s/g, '') + '.' : '', (J.date || J.time) ? 'Police attended' + (J.date ? ' on ' + fmtDate(J.date) : '') + (J.time ? ' at ' + fmtTime(J.time) : '') + '.' : '', J.officers.trim() ? 'Attending officers: ' + sentence(J.officers.trim().replace(/\s*\n\s*/g, '; ')) : ''].filter(Boolean).join(' ');
+  const attend = [J.cad.trim() ? 'CAD job ' + J.cad.trim() + '.' : '', jobIr() ? 'IR ' + jobIr() + '.' : '', (J.date || J.time) ? 'Police attended' + (J.date ? ' on ' + fmtDate(J.date) : '') + (J.time ? ' at ' + fmtTime(J.time) : '') + '.' : '', J.officers.trim() ? 'Attending officers: ' + sentence(J.officers.trim().replace(/\s*\n\s*/g, '; ')) : ''].filter(Boolean).join(' ');
   const obs = [sentence(T.fvir.obs)];
   const wit = [...byRole('witness').map(personLine), T.fvir.wit.trim()];
   const out = [
@@ -2172,7 +2178,7 @@ let isExample = false;
 function clearExampleFlag() { if (isExample) { isExample = false; $('#exBanner').hidden = true; } }
 /* ---------- example scenarios: fictional people, places and numbers, for testing ---------- */
 const exP = (first, last, dob, role, extra) => Object.assign(blankPerson(role), { first, last, dob, paste: 'Details Copied from Person\nFull Name: ' + last.toUpperCase() + ', ' + first + '\nDOB: ' + fmtDate(dob) }, extra || {});
-function exJob(cad, date, time, addr, cadText) { T.job = { cad, ir: '', date, time, addr, officers: 'Example Officer A\nExample Officer B', cadText }; }
+function exJob(cad, date, time, addr, cadText) { T.job = { cad, irD: '', irT: '', irPD: '', date, time, addr, officers: 'Example Officer A\nExample Officer B', cadText }; }
 function exOff(id, v, agg) { const o = newOffence(id, false); if (v) o.v = v; if (agg) Object.assign(o.agg, agg); S.offences.push(o); }
 function exIncident(v) { S.incident = v; QDEF.incident.after(S, v); }
 function exFvi(now, nowD, parts) {
