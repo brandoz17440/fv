@@ -15,6 +15,18 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>FV Pathway &amp; Narrative Generator</title>
+<script>
+/* Display settings (animations and colours) are the only thing the app keeps on the phone. Applied before first paint. */
+(function () {
+  var d = {}, r = document.documentElement;
+  try { d = JSON.parse(localStorage.getItem('fv-display') || '{}') || {}; } catch (e) {}
+  var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  r.setAttribute('data-anim', d.anim === 'on' || d.anim === 'off' ? d.anim : (rm ? 'off' : 'on'));
+  if (d.theme === 'light' || d.theme === 'dark') r.setAttribute('data-theme', d.theme);
+  if (['teal', 'charcoal', 'burgundy', 'green'].indexOf(d.accent) > -1) r.setAttribute('data-accent', d.accent);
+  if (d.contrast === 'high') r.setAttribute('data-contrast', 'high');
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -375,7 +387,7 @@ details.pedit[open] > summary { margin-bottom: 10px; }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; background: var(--ink); color: var(--surface); padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 700; }
 
 
-@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-anim="on"]) * { scroll-behavior: auto !important; transition: none !important; } }
 /* compact layout */
 .src { display: block; }
 .src > summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--ink-2); padding: 2px 0; }
@@ -473,6 +485,85 @@ body { overflow-x: hidden; padding-left: env(safe-area-inset-left, 0px); padding
 /* no zoom on focus (iOS zooms into fields set below 16px) */
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (pointer: coarse) { input, select, textarea, .tpl-out, .sheet-card textarea { font-size: 16px !important; } }
+
+/* ---------- Display settings ---------- */
+/* Accent colours: swap the navy for another accent, light and dark */
+:root[data-accent="teal"] { --navy: #1F6B6B; --navy-soft: #DDEFEE; --lane: #1F6B6B; }
+:root[data-accent="charcoal"] { --navy: #3A4047; --navy-soft: #E7E9EB; --lane: #3A4047; }
+:root[data-accent="burgundy"] { --navy: #7A2E3B; --navy-soft: #F3E3E6; --lane: #7A2E3B; }
+:root[data-accent="green"] { --navy: #2E6B3F; --navy-soft: #E1F0E5; --lane: #2E6B3F; }
+@media (prefers-color-scheme: dark) {
+  :root[data-accent="teal"]:not([data-theme="light"]) { --navy: #7CC6C2; --navy-soft: #16302F; --lane: #1D3D3C; }
+  :root[data-accent="charcoal"]:not([data-theme="light"]) { --navy: #B8C0C8; --navy-soft: #262B31; --lane: #2E343B; }
+  :root[data-accent="burgundy"]:not([data-theme="light"]) { --navy: #E0A1AC; --navy-soft: #33202A; --lane: #4A2530; }
+  :root[data-accent="green"]:not([data-theme="light"]) { --navy: #8CCB9C; --navy-soft: #1B3022; --lane: #23402C; }
+}
+:root[data-theme="dark"][data-accent="teal"] { --navy: #7CC6C2; --navy-soft: #16302F; --lane: #1D3D3C; }
+:root[data-theme="dark"][data-accent="charcoal"] { --navy: #B8C0C8; --navy-soft: #262B31; --lane: #2E343B; }
+:root[data-theme="dark"][data-accent="burgundy"] { --navy: #E0A1AC; --navy-soft: #33202A; --lane: #4A2530; }
+:root[data-theme="dark"][data-accent="green"] { --navy: #8CCB9C; --navy-soft: #1B3022; --lane: #23402C; }
+/* High contrast: black and white, thicker borders */
+:root[data-contrast="high"] { --bg: #FFFFFF; --surface: #FFFFFF; --surface-2: #F2F2F2; --line: #000000; --line-2: #000000; --ink: #000000; --ink-2: #000000; --ink-3: #262626; }
+@media (prefers-color-scheme: dark) {
+  :root[data-contrast="high"]:not([data-theme="light"]) { --bg: #000000; --surface: #000000; --surface-2: #141414; --line: #FFFFFF; --line-2: #FFFFFF; --ink: #FFFFFF; --ink-2: #FFFFFF; --ink-3: #DADADA; }
+}
+:root[data-theme="dark"][data-contrast="high"] { --bg: #000000; --surface: #000000; --surface-2: #141414; --line: #FFFFFF; --line-2: #FFFFFF; --ink: #FFFFFF; --ink-2: #FFFFFF; --ink-3: #DADADA; }
+:root[data-contrast="high"] :is(.opt, .btn, .box, .q-sel, .q-text, .fld input, .fld select, .fld textarea, .person, .set-row, .seg, .sw-list label, .sheet-card, .tpl-card, .lane) { border-width: 2px; }
+:root[data-contrast="high"] .opt.on { outline: 2px solid var(--navy); outline-offset: -4px; }
+
+/* Settings controls */
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: 15px; font-weight: 700; cursor: pointer; }
+.set-row input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--navy); }
+.set-sub { margin: 2px 0 -4px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.set-note { margin: -2px 0 0; font-size: 13px; color: var(--ink-3); }
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.seg label { position: relative; display: grid; place-items: center; min-height: 44px; padding: 6px 8px; border-radius: 7px; font-size: 14px; font-weight: 700; text-align: center; color: var(--ink-2); cursor: pointer; }
+.seg input, .sw-list input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: var(--navy); color: var(--navy-ink); }
+.seg label:has(input:focus-visible), .sw-list label:has(input:focus-visible) { outline: 2px solid var(--nip); outline-offset: 2px; }
+.sw-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.sw-list label { position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 14px; font-weight: 700; cursor: pointer; }
+.sw-list .sw { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); }
+.sw-list label:has(input:checked) { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); background: var(--navy-soft); }
+
+/* Copy buttons: a 'Copied' tick after copying */
+.btn.is-copied { background: var(--ok); border-color: var(--ok); color: var(--surface); }
+.btn .ck { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Animations (Settings > Animations) ---------- */
+@keyframes fvPop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes fvBox { 0% { transform: scale(1); } 45% { transform: scale(.82); } 100% { transform: scale(1); } }
+@keyframes fvIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fvDrop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes fvSpin { from { transform: rotate(-180deg); } to { transform: rotate(0deg); } }
+@keyframes fvFlash { 0% { box-shadow: inset 0 0 0 3px var(--navy); background-color: var(--navy-soft); } 100% { box-shadow: inset 0 0 0 3px transparent; } }
+@keyframes fvFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fvUp { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+@keyframes fvFwd { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes fvBack { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@keyframes fvDraw { to { stroke-dashoffset: 0; } }
+@keyframes fvBtn { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+/* ticks and tiles */
+:root[data-anim="on"] .opt { transition: background-color .18s ease, border-color .18s ease; }
+:root[data-anim="on"] .box { transition: background-color .15s ease, border-color .15s ease; }
+:root[data-anim="on"] .box.fv-pop { animation: fvBox .26s ease-out; }
+:root[data-anim="on"] .box.fv-pop svg { animation: fvPop .28s ease-out; }
+:root[data-anim="on"] input.fv-pop { animation: fvPop .28s ease-out; }
+/* dropdowns and new pathway steps */
+:root[data-anim="on"] details.fv-tog[open] > :not(summary) { animation: fvDrop .24s ease-out; }
+:root[data-anim="on"] :is(details.fold, details.src, details.off-wd, details.chk-more, details.rt-det).fv-tog > summary::after { animation: fvSpin .24s ease-out; }
+:root[data-anim="on"] #lanes .q, :root[data-anim="on"] #lanes .step { animation: fvIn .28s ease-out; }
+/* outcome and copy */
+:root[data-anim="on"] .out-top.fv-flash { animation: fvFlash .9s ease-out; }
+:root[data-anim="on"] .btn.is-copied { animation: fvBtn .3s ease-out; }
+:root[data-anim="on"] .btn.is-copied .ck path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: fvDraw .35s .05s ease-out forwards; }
+/* sheets and template steps */
+:root[data-anim="on"] .sheet:not([hidden]), :root[data-anim="on"] .tpl:not([hidden]) { animation: fvFade .2s ease-out; }
+:root[data-anim="on"] .sheet:not([hidden]) > .sheet-card, :root[data-anim="on"] .tpl:not([hidden]) > .tpl-card { animation: fvUp .28s cubic-bezier(.2, .8, .2, 1); }
+:root[data-anim="on"] #tplBody.fv-fwd { animation: fvFwd .24s ease-out; }
+:root[data-anim="on"] #tplBody.fv-back { animation: fvBack .24s ease-out; }
+/* off: no motion at all */
+:root[data-anim="off"] *, :root[data-anim="off"] *::before, :root[data-anim="off"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 </style>
 </head>
 <body>
@@ -500,7 +591,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adj
       <span id="exText"><b>Example scenario loaded.</b> Sample selections and sample template entries only, not a real job.</span>
       <button class="btn" type="button" id="btnClearEx">Clear example</button>
     </div>
-    <details class="src"><summary>About this application</summary><div class="src-in"><p>This application has been created with the WAPOL Family Violence reporting requirements (FVIR, IR or CAD) as its base.</p><p>This application was created as a proof of concept for what can be updated/amended in WAPOL's OneForce Core application, when officers attend to alleged Family Violence incidents.</p><p>The workflows have been designed to conform to relevant legislation and such legislative requirements; enabling officers to complete their attendance write-ups in an efficient, yet comprehensive manner.</p><p>The application has been designed to assist officers in their decision making and to reinforce an effective response to Family Violence Incidents, while reducing administrative and supervisor burdens.</p><p>Nothing you tick, type or generate within this application is sent or saved anywhere; all content clears when the application is closed or a new workflow is started.</p></div></details>
+    <details class="src"><summary>About this application</summary><div class="src-in"><p>This application has been created with the WAPOL Family Violence reporting requirements (FVIR, IR or CAD) as its base.</p><p>This application was created as a proof of concept for what can be updated/amended in WAPOL's OneForce Core application, when officers attend to alleged Family Violence incidents.</p><p>The workflows have been designed to conform to relevant legislation and such legislative requirements; enabling officers to complete their attendance write-ups in an efficient, yet comprehensive manner.</p><p>The application has been designed to assist officers in their decision making and to reinforce an effective response to Family Violence Incidents, while reducing administrative and supervisor burdens.</p><p>Nothing you tick, type or generate within this application is sent or saved anywhere; all content clears when the application is closed or a new workflow is started. The only thing kept on the phone is your display settings (animations and colours).</p></div></details>
     <div id="lanes"></div>
     <section id="checks" aria-label="Act checks"></section>
     <section id="outcome" aria-label="Recommended outcome"><div class="out final"><div id="ocTop" aria-live="polite"></div><div id="ocRoute"></div><div id="ovBox" class="ov"></div><div class="out-foot" id="ocFoot"></div></div></section>
@@ -518,6 +609,24 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adj
 <div class="sheet" id="setSheet" hidden>
   <div class="sheet-card set-card" role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <h2 id="setTitle">Settings</h2>
+    <h3>Animations</h3>
+    <label class="set-row" for="setAnim"><span>Animations on</span><input type="checkbox" switch id="setAnim"></label>
+    <h3>Colour scheme</h3>
+    <div class="seg" role="radiogroup" aria-label="Light or dark">
+      <label><input type="radio" name="setTheme" value="auto"><span>Match phone</span></label>
+      <label><input type="radio" name="setTheme" value="light"><span>Light</span></label>
+      <label><input type="radio" name="setTheme" value="dark"><span>Dark</span></label>
+    </div>
+    <p class="set-sub">Accent colour</p>
+    <div class="sw-list" role="radiogroup" aria-label="Accent colour">
+      <label><input type="radio" name="setAccent" value="navy"><span class="sw" style="--c:#2F4B6E"></span>Navy</label>
+      <label><input type="radio" name="setAccent" value="teal"><span class="sw" style="--c:#1F6B6B"></span>Teal</label>
+      <label><input type="radio" name="setAccent" value="charcoal"><span class="sw" style="--c:#3A4047"></span>Charcoal</label>
+      <label><input type="radio" name="setAccent" value="burgundy"><span class="sw" style="--c:#7A2E3B"></span>Burgundy</label>
+      <label><input type="radio" name="setAccent" value="green"><span class="sw" style="--c:#2E6B3F"></span>Green</label>
+    </div>
+    <label class="set-row" for="setHc"><span>High contrast</span><input type="checkbox" switch id="setHc"></label>
+    <p class="set-note">These display settings stay on this phone. Job details are never saved.</p>
     <h3>App version</h3>
     <div class="set-ver" id="setVer"></div>
     <h3>Change log</h3>
@@ -556,6 +665,22 @@ const any = o => !!o && Object.values(o).some(Boolean);
 const count = o => (o ? Object.values(o).filter(Boolean).length : 0);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Display settings: animations and colours, kept on this phone only (never job details). */
+const DISP_KEY = 'fv-display', ACCENTS = { navy: '#2F4B6E', teal: '#1F6B6B', charcoal: '#3A4047', burgundy: '#7A2E3B', green: '#2E6B3F' };
+const DISP = (() => {
+  let d = {}; try { d = JSON.parse(localStorage.getItem(DISP_KEY) || '{}') || {}; } catch (_) {}
+  return { anim: document.documentElement.getAttribute('data-anim') === 'off' ? 'off' : 'on', theme: d.theme === 'light' || d.theme === 'dark' ? d.theme : 'auto', accent: ACCENTS[d.accent] ? d.accent : 'navy', contrast: d.contrast === 'high' ? 'high' : 'normal' };
+})();
+const animOn = () => DISP.anim === 'on';
+function dispApply() {
+  const r = document.documentElement;
+  r.setAttribute('data-anim', DISP.anim);
+  if (DISP.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', DISP.theme);
+  if (DISP.accent === 'navy') r.removeAttribute('data-accent'); else r.setAttribute('data-accent', DISP.accent);
+  if (DISP.contrast === 'high') r.setAttribute('data-contrast', 'high'); else r.removeAttribute('data-contrast');
+  const m = document.querySelector('meta[name="theme-color"][media*="light"]'); if (m) m.setAttribute('content', ACCENTS[DISP.accent]);
+  try { localStorage.setItem(DISP_KEY, JSON.stringify(DISP)); } catch (_) {}
+}
 function el(tag, attrs, ...kids) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -1370,6 +1495,7 @@ const ovActive = s => P(s) != null && s.ov.on;
 const ovReady = s => !ovActive(s) || (!!s.ov.to && !!s.ov.why.trim());
 const effKey = s => (ovActive(s) && s.ov.to ? s.ov.to : recKey(s));
 const OUT_NAME = () => (effKey(S) ? OV_NAME[effKey(S)] : null);
+let lastOutKey = null;
 function renderOutcome() {
   const o = outcome(S);
   const F = flags(S);
@@ -1399,8 +1525,10 @@ function renderOutcome() {
       '<ul class="flags">' + flagsHtml + '</ul>' + restHtml +
     '</div>';
   const tname = OUT_NAME(o.p);
+  const outKey = (o.p == null ? '' : o.p) + '|' + (ovActive(S) && S.ov.to ? S.ov.to : '');
+  const flash = lastOutKey !== null && outKey !== lastOutKey && o.p != null; lastOutKey = outKey;
   $('#ocTop').innerHTML =
-      '<div class="out-top">' +
+      '<div class="out-top' + (flash ? ' fv-flash' : '') + '">' +
         '<div class="eyebrow"><span class="dot ' + dotCls + '"></span>Recommended outcome · ' + esc(o.eyebrow) + '</div>' +
         '<h2 class="out-title">' + esc(o.title) + '</h2>' +
         (status ? '<div class="status">' + status + '</div>' : '') +
@@ -2173,9 +2301,21 @@ function closeTpl() {
   if (tMode === 'fvi') { tMode = ''; tStep = tStepSaved; const f = $('#btnFvi'); if (f) f.focus({ preventScroll: true }); return; }
   const b = $('#btnTpl'); if (b) b.focus({ preventScroll: true }); else if (tOpenedFrom) tOpenedFrom.focus({ preventScroll: true });
 }
-function gotoStep(i) { tStep = Math.max(0, Math.min(steps().length - 1, i)); renderTpl(); }
-async function copyText(text, okMsg) {
-  try { await navigator.clipboard.writeText(text); toast(okMsg); return true; }
+function gotoStep(i) {
+  const from = tStep;
+  tStep = Math.max(0, Math.min(steps().length - 1, i)); renderTpl();
+  if (tStep !== from) { const b = $('#tplBody'); b.classList.remove('fv-fwd', 'fv-back'); void b.offsetWidth; b.classList.add(tStep > from ? 'fv-fwd' : 'fv-back'); }
+}
+function copiedFx(btn) {
+  if (!btn || btn.classList.contains('is-copied')) return;
+  const html = btn.innerHTML;
+  btn.style.minWidth = btn.offsetWidth + 'px';
+  btn.innerHTML = '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Copied';
+  btn.classList.add('is-copied');
+  setTimeout(() => { if (btn.isConnected) { btn.innerHTML = html; btn.classList.remove('is-copied'); btn.style.minWidth = ''; } }, 1600);
+}
+async function copyText(text, okMsg, btn) {
+  try { await navigator.clipboard.writeText(text); toast(okMsg); copiedFx(btn); return true; }
   catch (_) { $('#sheetTitle').textContent = 'Copy text'; $('#sheetText').value = text; $('#sheet').hidden = false; const ta = $('#sheetText'); ta.focus(); ta.select(); return false; }
 }
 
@@ -2209,7 +2349,7 @@ $('#tplBody').addEventListener('change', e => {
   if (el.tagName === 'SELECT' && el.getAttribute('data-bind')) { const b = el.getAttribute('data-bind'); setPath(b, el.value); if (/\.role$/.test(b)) renderTpl(el.id, true); }
 });
 $('#tplBody').addEventListener('click', e => {
-  if (e.target.closest('[data-add]')) { T.people.push(blankPerson('other')); renderTpl(null, true); const pc = $('#tplBody').querySelectorAll('.person'); if (pc.length) pc[pc.length - 1].scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }); return; }
+  if (e.target.closest('[data-add]')) { T.people.push(blankPerson('other')); renderTpl(null, true); const pc = $('#tplBody').querySelectorAll('.person'); if (pc.length) pc[pc.length - 1].scrollIntoView({ block: 'nearest', behavior: animOn() ? 'smooth' : 'auto' }); return; }
   const pb = e.target.closest('[data-paste]');
   if (pb) {
     const i = +pb.getAttribute('data-paste'), x = T.people[i];
@@ -2222,7 +2362,7 @@ $('#tplBody').addEventListener('click', e => {
     return;
   }
   const rm = e.target.closest('[data-rm]'); if (rm) { T.people.splice(+rm.getAttribute('data-rm'), 1); renderTpl(null, true); return; }
-  if (e.target.closest('#tplCopy')) { copyText($('#tplOut').value, 'Text copied'); return; }
+  if (e.target.closest('#tplCopy')) { copyText($('#tplOut').value, 'Text copied', e.target.closest('#tplCopy')); return; }
   if (e.target.closest('#tplRebuild')) { outStore().edited = false; renderTpl(null, true); return; }
   if (e.target.closest('[data-stdreason]')) { T.act.reasons = STD_REASON(); renderTpl(null, true); return; }
 });
@@ -2239,14 +2379,14 @@ function toast(msg) {
 }
 async function copySummary() {
   const text = summary();
-  const ok = await copyText(text, 'Summary copied');
+  const ok = await copyText(text, 'Summary copied', $('#btnCopy'));
   if (!ok) $('#sheetTitle').textContent = 'Decision summary';
 }
 function go(id) {
   const n = document.getElementById('q-' + id);
   if (!n || n.hidden) return;
   const fd = n.closest('details'); if (fd) fd.open = true;
-  n.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+  n.scrollIntoView({ behavior: animOn() ? 'smooth' : 'auto', block: 'center' });
   const first = n.querySelector('input[type="radio"], input[type="checkbox"]'); if (first) first.focus({ preventScroll: true });
 }
 let isExample = false;
@@ -2389,14 +2529,14 @@ function loadExample(id) {
   $('#exText').innerHTML = '<b>Example ' + n + ' loaded:</b> ' + esc(ex.name) + '. Expected: ' + esc(EX_NAME[ex.expect]) + (ex.ov ? ', overridden to ' + esc(EX_NAME[ex.ov]) : '') +
     '. <span class="pill ' + (ok ? 'ok' : 'out') + ' ex-pill">' + (ok ? 'Matches' : 'Tool gives ' + esc(EX_NAME[got] || 'no outcome')) + '</span> Sample data only, not a real job.';
   isExample = true; $('#exBanner').hidden = false;
-  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  window.scrollTo({ top: 0, behavior: animOn() ? 'smooth' : 'auto' });
 }
 function reset() {
   tMode = '';
   S = blank(); offDirty = true; T = T0(); tStep = 0; isExample = false; $('#exBanner').hidden = true;
   for (const d of document.querySelectorAll('details.more, details.fold, details.defs')) d.open = false;
   update();
-  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  window.scrollTo({ top: 0, behavior: animOn() ? 'smooth' : 'auto' });
 }
 
 document.addEventListener('click', e => {
@@ -2411,6 +2551,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 15, d: '19/12/2026', items: ['Animations: ticks pop in, dropdowns slide open, new pathway questions slide in, the outcome card flashes when the recommendation changes, Copy buttons show a Copied tick, and Settings and the template slide up, with template steps sliding sideways. On or off in Settings.', 'Colour scheme in Settings: match phone, light or dark; accent colour (navy, teal, charcoal, burgundy or green); high contrast.', 'The phone now remembers these display settings. Job details are still never saved.'] },
   { v: 14, d: '15/12/2026', items: ['The app now fetches the newest version every time it opens online. Before this, a fix could take up to 10 minutes to reach a phone.', 'The dropdown buttons only brighten on hover with a mouse, not on a phone.'] },
   { v: 13, d: '15/12/2026', items: ['Removed tap feedback. On iPhone it stopped taps registering the first time and gave no vibration. Taps work as they did before version 12. The button-style dropdowns stay.'] },
   { v: 12, d: '15/12/2026', items: ['Tap feedback: a vibration when a button or tick box is pressed, with an on/off switch in Settings.', 'The section dropdowns (Entry to premises, Conduct and investigation triggers, s 30B matters considered) and the smaller dropdowns (About this application, Offence wording, reminders, Route to outcome) now look like solid buttons with a + / − icon.'] },
@@ -2426,7 +2567,39 @@ const CHANGELOG = [
   { v: 2, d: '06/12/2026', items: ['1-9’s only mode: the FV information questions on their own, with text to copy.'] },
   { v: 1, d: '06/12/2026', items: ['First release as an installable web app that works offline.'] }
 ];
+function syncDispControls() {
+  $('#setAnim').checked = DISP.anim === 'on';
+  $('#setHc').checked = DISP.contrast === 'high';
+  document.querySelectorAll('input[name="setTheme"]').forEach(x => { x.checked = x.value === DISP.theme; });
+  document.querySelectorAll('input[name="setAccent"]').forEach(x => { x.checked = x.value === DISP.accent; });
+}
+$('#setSheet').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'setAnim') DISP.anim = t.checked ? 'on' : 'off';
+  else if (t.id === 'setHc') DISP.contrast = t.checked ? 'high' : 'normal';
+  else if (t.name === 'setTheme') DISP.theme = t.value;
+  else if (t.name === 'setAccent') DISP.accent = t.value;
+  else return;
+  dispApply();
+});
+/* animation hooks: these only add classes; the motion itself is CSS and stops when Animations is off */
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (!t || !t.id || !t.checked || !(t.type === 'checkbox' || t.type === 'radio') || t.closest('#setSheet')) return;
+  requestAnimationFrame(() => {
+    const el = document.getElementById(t.id); if (!el) return;
+    const b = el.nextElementSibling, tgt = b && b.classList.contains('box') ? b : el.closest('.chk-line') ? el : null;
+    if (tgt) { tgt.classList.remove('fv-pop'); void tgt.offsetWidth; tgt.classList.add('fv-pop'); }
+  });
+});
+document.addEventListener('animationend', e => { if (e.target.classList && e.target.classList.contains('fv-pop') && /fvBox|fvPop/.test(e.animationName)) e.target.classList.remove('fv-pop'); });
+document.addEventListener('click', e => {
+  const s = e.target.closest && e.target.closest('summary'); const d = s && s.parentElement;
+  if (!d || d.tagName !== 'DETAILS') return;
+  d.classList.remove('fv-tog'); void d.offsetWidth; d.classList.add('fv-tog');
+}, true);
 function openSettings() {
+  syncDispControls();
   const c = CHANGELOG[0];
   $('#setVer').innerHTML = '<b>Version ' + c.v + '</b><span>Updated ' + esc(c.d) + '</span>';
   $('#clog').innerHTML = CHANGELOG.map(x => '<li><div class="v">Version ' + x.v + ' <span>· ' + esc(x.d) + '</span></div><ul>' + x.items.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></li>').join('');
