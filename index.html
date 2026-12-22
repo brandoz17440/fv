@@ -22,8 +22,11 @@
   try { d = JSON.parse(localStorage.getItem('fv-display') || '{}') || {}; } catch (e) {}
   var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   r.setAttribute('data-anim', d.anim === 'on' || d.anim === 'off' ? d.anim : (rm ? 'off' : 'on'));
-  if (d.theme === 'light' || d.theme === 'dark') r.setAttribute('data-theme', d.theme);
-  if (['teal', 'charcoal', 'burgundy', 'green'].indexOf(d.accent) > -1) r.setAttribute('data-accent', d.accent);
+  var v = ['patrol', 'night'].indexOf(d.view) > -1 ? d.view : '';
+  if (v) r.setAttribute('data-view', v);
+  if (v === 'night') r.setAttribute('data-theme', 'dark');
+  else if (d.theme === 'light' || d.theme === 'dark') r.setAttribute('data-theme', d.theme);
+  if (!v && ['teal', 'charcoal', 'burgundy', 'green'].indexOf(d.accent) > -1) r.setAttribute('data-accent', d.accent);
   if (d.contrast === 'high') r.setAttribute('data-contrast', 'high');
 })();
 </script>
@@ -124,6 +127,38 @@
 :root[data-theme="dark"][data-accent="charcoal"] { --navy: #B8C0C8; --navy-soft: #262B31; --lane: #2E343B; }
 :root[data-theme="dark"][data-accent="burgundy"] { --navy: #E0A1AC; --navy-soft: #33202A; --lane: #4A2530; }
 :root[data-theme="dark"][data-accent="green"] { --navy: #8CCB9C; --navy-soft: #1B3022; --lane: #23402C; }
+/* ---------- Views (Settings > View) ----------
+   Simple is the base design above. Each other view changes colour, corners and one signature detail, never the layout or wording.
+   Patrol: police blue and a chequer band. Night shift: dark, warm and low glare.
+   No police logo, crest or insignia in any view. High contrast switches the signature details off. */
+:root[data-view="patrol"] {
+  --bg: #E5EBF3; --surface: #FFFFFF; --surface-2: #F0F4F9; --line: #D5DFEA; --line-2: #AABBCD;
+  --ink: #0B1A2D; --ink-2: #3B4D62; --ink-3: #55677C;
+  --lane: #0B2347; --lane-ink: #FFFFFF; --navy: #0F4A96; --navy-ink: #FFFFFF; --navy-soft: #E2ECF8;
+  --ck1: #1552A3; --ck2: #FFFFFF; --r-s: 6px; --r: 8px; --r-l: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-view="patrol"]:not([data-theme="light"]) {
+    --bg: #060C15; --surface: #0F1825; --surface-2: #152233; --line: #21334A; --line-2: #3C536E;
+    --ink: #E6EDF6; --ink-2: #AEBDD0; --ink-3: #8FA1B7;
+    --lane: #0A1C38; --lane-ink: #E6EDF6; --navy: #7FB0F0; --navy-ink: #06142A; --navy-soft: #15294A; --ck1: #27569C; --ck2: #B9C8DB;
+  }
+}
+:root[data-theme="dark"][data-view="patrol"] {
+  --bg: #060C15; --surface: #0F1825; --surface-2: #152233; --line: #21334A; --line-2: #3C536E;
+  --ink: #E6EDF6; --ink-2: #AEBDD0; --ink-3: #8FA1B7;
+  --lane: #0A1C38; --lane-ink: #E6EDF6; --navy: #7FB0F0; --navy-ink: #06142A; --navy-soft: #15294A; --ck1: #27569C; --ck2: #B9C8DB;
+}
+/* Night shift is always dark: no white and no bright blue anywhere */
+:root[data-theme="dark"][data-view="night"] {
+  --bg: #070504; --surface: #120F0D; --surface-2: #1A1613; --line: #2B241F; --line-2: #54463B;
+  --ink: #E2C9AA; --ink-2: #B9A086; --ink-3: #9F886E;
+  --lane: #18120E; --lane-ink: #E2C9AA; --navy: #CF9248; --navy-ink: #170E05; --navy-soft: #2A1E11;
+  --dec: #2A2010; --dec-line: #8A6A2E; --ip: #DC6B50; --nip: #93A5A0; --com: #8E8174; --ov: #C98F3A;
+  --ok: #7E9C63; --ok-soft: #1A1E12; --warn: #D3A045; --warn-soft: #241B0D; --out: #DB7A5F; --out-soft: #2C1711;
+  --tip: #DB7A5F; --tip-soft: #20120D; --tip-hover: #2E1A13; --scrim: rgba(0, 0, 0, .7); --shadow: none; --lift: none;
+}
+
 /* High contrast: black and white, thicker borders */
 :root[data-contrast="high"] { --bg: #FFFFFF; --surface: #FFFFFF; --surface-2: #F2F2F2; --line: #000000; --line-2: #000000; --ink: #000000; --ink-2: #000000; --ink-3: #262626; }
 @media (prefers-color-scheme: dark) {
@@ -526,7 +561,7 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 .set-row input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .18s ease; }
 .set-row input:checked { background: var(--navy); }
 .set-row input:checked::after { transform: translateX(20px); background: var(--navy-ink); }
-.set-sub { margin: 0 0 -6px !important; font-weight: 600; }
+.set-sub { margin: 0 0 8px !important; font-weight: 600; }
 .set-seg { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 4px; padding: 4px; border-radius: 13px; background: var(--surface-2); }
 .set-seg label { position: relative; display: grid; place-items: center; min-height: 44px; padding: 6px 8px; border-radius: 10px; font-size: 15px; font-weight: 600; text-align: center; color: var(--ink-2); cursor: pointer; }
 .set-seg input, .sw-list input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
@@ -551,6 +586,26 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 /* Copy buttons: a 'Copied' tick after copying */
 .btn.is-copied { background: var(--ok) !important; border-color: var(--ok); color: var(--surface); }
 .btn .ck { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- View details (off in high contrast) ---------- */
+/* Patrol: three rows of chequers under each header */
+:root[data-view="patrol"]:not([data-contrast="high"]) :is(.top, .tpl-head) { position: relative; padding-bottom: 32px; }
+:root[data-view="patrol"]:not([data-contrast="high"]) :is(.top, .tpl-head)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background: conic-gradient(var(--ck1) 25%, var(--ck2) 0 50%, var(--ck1) 0 75%, var(--ck2) 0) 0 0 / 12px 12px; }
+/* Night shift: dim fills in place of bright ones */
+:root[data-view="night"]:not([data-contrast="high"]) :is(.btn.primary, .set-seg label:has(input:checked)) { background: #4A3015; border-color: #7A5527; color: #F0D0A2; }
+:root[data-view="night"]:not([data-contrast="high"]) :is(details.fold, details.src, details.off-wd, details.chk-more, details.rt-det) > summary { --pm: #1B1108; --pd: #CF9248; background: #3A2712; border-color: #6B4B24; color: #F0D0A2; }
+:root[data-view="night"] .set-row input:not(:checked)::after { background: var(--ink-2); }
+:root[data-view="night"] .brand-mark { opacity: .72; }
+
+/* view picker */
+.views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.views label { position: relative; display: grid; align-content: start; gap: 2px; padding: 7px 7px 10px; border-radius: 13px; background: var(--surface-2); cursor: pointer; }
+.views input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.views svg { display: block; width: 100%; height: auto; margin-bottom: 6px; border-radius: 7px; box-shadow: 0 0 0 1px var(--line-2); }
+.views b { padding-inline: 4px; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.views span { padding-inline: 4px; font-size: 14px; line-height: 1.35; color: var(--ink-2); }
+.views label:has(input:checked) { box-shadow: inset 0 0 0 2.5px var(--navy); background: var(--navy-soft); }
+.views label:has(input:focus-visible) { outline: 3px solid var(--nip); outline-offset: 2px; }
 
 /* High contrast: thicker lines, and an outline on whatever is chosen */
 :root[data-contrast="high"] :is(.btn, .opts, .yn, .rlist, .miss, .q-sel, .q-text, .fld input, .fld select, .fld textarea, .person, .set-row, .set-seg, .fold-body, .out, .off-card, .fa-wrap) { border: 2px solid var(--line); }
@@ -630,7 +685,7 @@ details.pedit[open] > summary { margin-bottom: 14px; }
     <section id="checks" aria-label="Act checks"></section>
     <section id="outcome" aria-label="Recommended outcome"><div class="out final"><div id="ocTop" aria-live="polite"></div><div id="ocRoute"></div><div id="ovBox" class="ov"></div><div class="out-foot" id="ocFoot"></div></div></section>
     </div>
-    <details class="src"><summary>About this application</summary><div class="src-in"><p>This application has been created with the WAPOL Family Violence reporting requirements (FVIR, IR or CAD) as its base.</p><p>This application was created as a proof of concept for what can be updated/amended in WAPOL's OneForce Core application, when officers attend to alleged Family Violence incidents.</p><p>The workflows have been designed to conform to relevant legislation and such legislative requirements; enabling officers to complete their attendance write-ups in an efficient, yet comprehensive manner.</p><p>The application has been designed to assist officers in their decision making and to reinforce an effective response to Family Violence Incidents, while reducing administrative and supervisor burdens.</p><p>Nothing you tick, type or generate within this application is sent or saved anywhere; all content clears when the application is closed or a new workflow is started. The only thing kept on the phone is your display settings (animations and colours).</p></div></details>
+    <details class="src"><summary>About this application</summary><div class="src-in"><p>This application has been created with the WAPOL Family Violence reporting requirements (FVIR, IR or CAD) as its base.</p><p>This application was created as a proof of concept for what can be updated/amended in WAPOL's OneForce Core application, when officers attend to alleged Family Violence incidents.</p><p>The workflows have been designed to conform to relevant legislation and such legislative requirements; enabling officers to complete their attendance write-ups in an efficient, yet comprehensive manner.</p><p>The application has been designed to assist officers in their decision making and to reinforce an effective response to Family Violence Incidents, while reducing administrative and supervisor burdens.</p><p>Nothing you tick, type or generate within this application is sent or saved anywhere; all content clears when the application is closed or a new workflow is started. The only thing kept on the phone is your display settings (view, colours and animations).</p></div></details>
   </section>
 </main>
 
@@ -650,22 +705,25 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 <div class="sheet" id="setSheet" hidden>
   <div class="sheet-card set-card" role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <h2 id="setTitle">Settings</h2>
-    <label class="set-row" for="setAnim"><span>Animations</span><input type="checkbox" switch id="setAnim"></label>
-    <h3>Colour scheme</h3>
-    <div class="set-seg" role="radiogroup" aria-label="Light or dark">
+    <h3>View</h3>
+    <div class="views" role="radiogroup" aria-label="View"><label><input type="radio" name="setView" value="simple"><svg viewBox="0 0 150 86" aria-hidden="true"><rect width="150" height="86" fill="#FFFFFF"/><rect width="150" height="20" fill="#2F4B6E"/><path d="M10 10h38" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/><path d="M15 34v52" stroke="#2F4B6E" stroke-width="2"/><circle cx="15" cy="42" r="5" fill="#2F4B6E"/><circle cx="15" cy="70" r="4.200" fill="#FFFFFF" stroke="#B6C2CC" stroke-width="2"/><path d="M29 42h52M29 70h40" stroke="#13202C" stroke-width="4" stroke-linecap="round" opacity=".75"/><rect x="29" y="50" width="110" height="11" rx="3" fill="#2F4B6E"/></svg><b>Simple</b><span>Plain and quick</span></label><label><input type="radio" name="setView" value="patrol"><svg viewBox="0 0 150 86" aria-hidden="true"><rect width="150" height="86" fill="#FFFFFF"/><rect width="150" height="20" fill="#0B2347"/><path d="M10 10h38" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/><defs><pattern id="vck" width="6" height="6" patternUnits="userSpaceOnUse" y="20"><rect width="6" height="6" fill="#fff"/><path d="M0 0h3v3H0zM3 3h3v3H3z" fill="#1552A3"/></pattern></defs><rect y="20" width="150" height="9" fill="url(#vck)"/><path d="M15 34v52" stroke="#0F4A96" stroke-width="2"/><circle cx="15" cy="42" r="5" fill="#0F4A96"/><circle cx="15" cy="70" r="4.200" fill="#FFFFFF" stroke="#AABBCD" stroke-width="2"/><path d="M29 42h52M29 70h40" stroke="#0B1A2D" stroke-width="4" stroke-linecap="round" opacity=".75"/><rect x="29" y="50" width="110" height="11" rx="3" fill="#0F4A96"/></svg><b>Patrol</b><span>Blue, chequer band</span></label><label><input type="radio" name="setView" value="night"><svg viewBox="0 0 150 86" aria-hidden="true"><rect width="150" height="86" fill="#120F0D"/><rect width="150" height="20" fill="#18120E"/><path d="M10 10h38" stroke="#E2C9AA" stroke-width="4" stroke-linecap="round" opacity=".9"/><path d="M15 34v52" stroke="#CF9248" stroke-width="2"/><circle cx="15" cy="42" r="5" fill="#8A6231"/><circle cx="15" cy="70" r="4.200" fill="#120F0D" stroke="#54463B" stroke-width="2"/><path d="M29 42h52M29 70h40" stroke="#E2C9AA" stroke-width="4" stroke-linecap="round" opacity=".75"/><rect x="29" y="50" width="110" height="11" rx="3" fill="#8A6231"/></svg><b>Night shift</b><span>Dark, low glare</span></label></div>
+    <h3>Colour and contrast</h3>
+    <p class="set-note" id="setNight" hidden>Night shift is always dark.</p>
+    <div id="setThemeBox"><div class="set-seg" role="radiogroup" aria-label="Light or dark">
       <label><input type="radio" name="setTheme" value="auto"><span>Match phone</span></label>
       <label><input type="radio" name="setTheme" value="light"><span>Light</span></label>
       <label><input type="radio" name="setTheme" value="dark"><span>Dark</span></label>
-    </div>
-    <p class="set-sub">Accent colour</p>
+    </div></div>
+    <div id="setAccentBox"><p class="set-sub">Accent colour</p>
     <div class="sw-list" role="radiogroup" aria-label="Accent colour">
       <label><input type="radio" name="setAccent" value="navy"><span class="sw" style="--c:#2F4B6E"></span>Navy</label>
       <label><input type="radio" name="setAccent" value="teal"><span class="sw" style="--c:#1F6B6B"></span>Teal</label>
       <label><input type="radio" name="setAccent" value="charcoal"><span class="sw" style="--c:#3A4047"></span>Charcoal</label>
       <label><input type="radio" name="setAccent" value="burgundy"><span class="sw" style="--c:#7A2E3B"></span>Burgundy</label>
       <label><input type="radio" name="setAccent" value="green"><span class="sw" style="--c:#2E6B3F"></span>Green</label>
-    </div>
+    </div></div>
     <label class="set-row" for="setHc"><span>High contrast</span><input type="checkbox" switch id="setHc"></label>
+    <label class="set-row" for="setAnim"><span>Animations</span><input type="checkbox" switch id="setAnim"></label>
     <p class="set-note">These display settings stay on this phone. Job details are never saved.</p>
     <h3>App version</h3>
     <div class="set-ver" id="setVer"></div>
@@ -705,20 +763,22 @@ const any = o => !!o && Object.values(o).some(Boolean);
 const count = o => (o ? Object.values(o).filter(Boolean).length : 0);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* Display settings: animations and colours, kept on this phone only (never job details). */
-const DISP_KEY = 'fv-display', ACCENTS = { navy: '#2F4B6E', teal: '#1F6B6B', charcoal: '#3A4047', burgundy: '#7A2E3B', green: '#2E6B3F' };
+/* Display settings: view, colours and animations, kept on this phone only (never job details). */
+const DISP_KEY = 'fv-display', ACCENTS = { navy: '#2F4B6E', teal: '#1F6B6B', charcoal: '#3A4047', burgundy: '#7A2E3B', green: '#2E6B3F' }, VIEWS = ['simple', 'patrol', 'night'];
 const DISP = (() => {
   let d = {}; try { d = JSON.parse(localStorage.getItem(DISP_KEY) || '{}') || {}; } catch (_) {}
-  return { anim: document.documentElement.getAttribute('data-anim') === 'off' ? 'off' : 'on', theme: d.theme === 'light' || d.theme === 'dark' ? d.theme : 'auto', accent: ACCENTS[d.accent] ? d.accent : 'navy', contrast: d.contrast === 'high' ? 'high' : 'normal' };
+  return { view: VIEWS.includes(d.view) ? d.view : 'simple', anim: document.documentElement.getAttribute('data-anim') === 'off' ? 'off' : 'on', theme: d.theme === 'light' || d.theme === 'dark' ? d.theme : 'auto', accent: ACCENTS[d.accent] ? d.accent : 'navy', contrast: d.contrast === 'high' ? 'high' : 'normal' };
 })();
 const animOn = () => DISP.anim === 'on';
 function dispApply() {
   const r = document.documentElement;
   r.setAttribute('data-anim', DISP.anim);
-  if (DISP.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', DISP.theme);
-  if (DISP.accent === 'navy') r.removeAttribute('data-accent'); else r.setAttribute('data-accent', DISP.accent);
+  if (DISP.view === 'simple') r.removeAttribute('data-view'); else r.setAttribute('data-view', DISP.view);
+  const th = DISP.view === 'night' ? 'dark' : DISP.theme; /* Night shift is always dark; the saved choice comes back with the other views */
+  if (th === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', th);
+  if (DISP.accent === 'navy' || DISP.view !== 'simple') r.removeAttribute('data-accent'); else r.setAttribute('data-accent', DISP.accent);
   if (DISP.contrast === 'high') r.setAttribute('data-contrast', 'high'); else r.removeAttribute('data-contrast');
-  const m = document.querySelector('meta[name="theme-color"][media*="light"]'); if (m) m.setAttribute('content', ACCENTS[DISP.accent]);
+  const lane = getComputedStyle(r).getPropertyValue('--lane').trim(); document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', lane));
   try { localStorage.setItem(DISP_KEY, JSON.stringify(DISP)); } catch (_) {}
 }
 function el(tag, attrs, ...kids) {
@@ -2673,6 +2733,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 17, d: '23/12/2026', items: ['Views in Settings: Simple, Patrol (police blue with a chequer band) and Night shift (always dark, warm and low glare). The layout, wording and outcomes are the same in every view.'] },
   { v: 16, d: '23/12/2026', items: ['New look across the whole app: one easy-to-read typeface, a compact header, tidier answer lists, and solid colour kept for things you press.', 'A line down the left of the pathway shows which questions are answered and which one is next.', 'On a phone, the next question or the outcome stays docked at the bottom of the screen. On a computer, the outcome sits beside the pathway.', 'Template: finished steps show a tick, tapping a missing item takes you to it, and the Copy button sits above the generated text.', 'Fixed: version 15 made the answer tiles more than twice as tall as they should be.', 'The typeface now ships with the app, so it looks the same with no signal.', '“About this application” moved to the bottom of the page.'] },
   { v: 15, d: '19/12/2026', items: ['Animations: ticks pop in, dropdowns slide open, new pathway questions slide in, the outcome card flashes when the recommendation changes, Copy buttons show a Copied tick, and Settings and the template slide up, with template steps sliding sideways. On or off in Settings.', 'Colour scheme in Settings: match phone, light or dark; accent colour (navy, teal, charcoal, burgundy or green); high contrast.', 'The phone now remembers these display settings. Job details are still never saved.'] },
   { v: 14, d: '15/12/2026', items: ['The app now fetches the newest version every time it opens online. Before this, a fix could take up to 10 minutes to reach a phone.', 'The dropdown buttons only brighten on hover with a mouse, not on a phone.'] },
@@ -2691,6 +2752,8 @@ const CHANGELOG = [
   { v: 1, d: '06/12/2026', items: ['First release as an installable web app that works offline.'] }
 ];
 function syncDispControls() {
+  document.querySelectorAll('input[name="setView"]').forEach(x => { x.checked = x.value === DISP.view; });
+  $('#setThemeBox').hidden = DISP.view === 'night'; $('#setAccentBox').hidden = DISP.view !== 'simple'; $('#setNight').hidden = DISP.view !== 'night';
   $('#setAnim').checked = DISP.anim === 'on';
   $('#setHc').checked = DISP.contrast === 'high';
   document.querySelectorAll('input[name="setTheme"]').forEach(x => { x.checked = x.value === DISP.theme; });
@@ -2700,6 +2763,7 @@ $('#setSheet').addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'setAnim') DISP.anim = t.checked ? 'on' : 'off';
   else if (t.id === 'setHc') DISP.contrast = t.checked ? 'high' : 'normal';
+  else if (t.name === 'setView') { DISP.view = t.value; syncDispControls(); }
   else if (t.name === 'setTheme') DISP.theme = t.value;
   else if (t.name === 'setAccent') DISP.accent = t.value;
   else return;

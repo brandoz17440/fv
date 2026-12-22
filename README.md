@@ -11,7 +11,7 @@ Proof of concept for the family violence attendance workflow: it recommends the 
 Once opened, it works offline.
 
 ## Privacy
-Nothing ticked, typed or generated is sent or saved anywhere. The only thing kept on the phone is the display settings (animations and colours). The service worker caches only the app's own files so it can open offline. All job content clears when the app is closed or a new job is started.
+Nothing ticked, typed or generated is sent or saved anywhere. The only thing kept on the phone is the display settings (view, colours and animations). The service worker caches only the app's own files so it can open offline. All job content clears when the app is closed or a new job is started.
 
 ## Files
 - `index.html`: the whole app (HTML, CSS and JavaScript in one file)
