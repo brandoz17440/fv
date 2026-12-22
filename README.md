@@ -16,3 +16,4 @@ Nothing ticked, typed or generated is sent or saved anywhere. The only thing kep
 ## Files
 - `index.html`: the whole app (HTML, CSS and JavaScript in one file)
 - `manifest.webmanifest`, `sw.js`, `icons/`: install and offline support
+- `fonts/`: Atkinson Hyperlegible Next, shipped with the app so it looks the same offline (SIL Open Font License, `fonts/OFL.txt`)

@@ -1,7 +1,6 @@
 /* FV Pathway & Narrative Generator: offline cache for the app files only. No job data is stored. */
-const CACHE = 'fv-pathway-v15';
-const FONTS = 'fv-fonts';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
+const CACHE = 'fv-pathway-v16';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './fonts/atkinson-hyperlegible-next.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -9,7 +8,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('fv-pathway-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k === 'fv-fonts' || (k.startsWith('fv-pathway-') && k !== CACHE)).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -32,12 +31,5 @@ self.addEventListener('fetch', e => {
       return res;
     })));
     return;
-  }
-  // Google Fonts: serve cached, refresh in the background.
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    e.respondWith(caches.open(FONTS).then(c => c.match(req).then(hit => {
-      const net = fetch(req).then(res => { if (res.ok || res.type === 'opaque') c.put(req, res.clone()); return res; }).catch(() => hit);
-      return hit || net;
-    })));
   }
 });
