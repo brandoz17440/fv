@@ -219,6 +219,15 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .yn input[type="radio"]:checked::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
 
 /* ---------- Header ---------- */
+/* iOS 26 can lay a blur behind the clock. It takes a solid colour instead from a strip pinned to the top edge, so iPhones and
+   iPads get one in the header's colour, with the same colour as the page's root colour. */
+.edge { display: none; }
+@supports (-webkit-touch-callout: none) {
+  html { background-color: var(--lane); }
+  body { min-height: 100vh; min-height: 100dvh; }
+  .edge { display: block; position: fixed; z-index: 80; top: 0; left: 0; width: 100%; height: max(12px, env(safe-area-inset-top, 0px)); background-color: var(--lane); pointer-events: none; }
+}
+@media print { .edge { display: none; } }
 .top { background: var(--lane); color: var(--lane-ink); padding: calc(12px + env(safe-area-inset-top, 0px)) var(--pad) 14px; }
 .top-in { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -659,6 +668,7 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 </style>
 </head>
 <body>
+<div class="edge" aria-hidden="true"></div>
 <header class="top">
   <div class="top-in">
     <div class="brand">
