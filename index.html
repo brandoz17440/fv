@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/fv-path-32.png">
+<link rel="apple-touch-icon" href="icons/fv-path-180.png">
 <title>FV Pathway &amp; Narrative Generator</title>
 <script>
 /* Display settings (animations and colours) are the only thing the app keeps on the phone. Applied before first paint. */
@@ -2849,6 +2849,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 26, d: '28/12/2026', items: ['New app icon: FV above one line that branches to three outcomes. If the old icon stays on your Home Screen, remove the app and add it again.'] },
   { v: 25, d: '28/12/2026', items: ['CAD write-off: new s 30A tick box for a case that does not meet the urgency criteria in s 20(1).', 'A red tab under it explains s 20 in brief.'] },
   { v: 24, d: '28/12/2026', items: ['CAD write-off: tick boxes for the reason no police order was issued, under ss 5A, 30A and 30B of the Restraining Orders Act 1997. Each section prints as one line.', 'The s 5A reasons are hidden when the checklist records family violence conduct, a trigger or an offence.', 'The standard “No safety concerns” line prints by itself, and a Further detail box covers anything else.'] },
   { v: 23, d: '28/12/2026', items: ['Simpler CAD write-off: three headings only (PERSONS INVOLVED & RELATIONSHIP, INCIDENT DETAILS, REASON WHY POLICE ORDER NOT ISSUED).', 'Its template now has three steps. The Firearms and Actions steps, the location box and the CAD text box stay in the FVIR and IR.'] },

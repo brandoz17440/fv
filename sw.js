@@ -1,6 +1,6 @@
 /* FV Pathway & Narrative Generator: offline cache for the app files only. No job data is stored. */
-const CACHE = 'fv-pathway-v25';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './fonts/atkinson-hyperlegible-next.woff2'];
+const CACHE = 'fv-pathway-v26';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/fv-path-192.png', './icons/fv-path-512.png', './icons/fv-path-maskable-512.png', './icons/fv-path-180.png', './icons/fv-path-32.png', './fonts/atkinson-hyperlegible-next.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
