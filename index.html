@@ -1637,9 +1637,9 @@ const recKey = s => P(s);
 const ovActive = s => P(s) != null && s.ov.on;
 const ovReady = s => !ovActive(s) || (!!s.ov.to && !!s.ov.why.trim());
 const effKey = s => (ovActive(s) && s.ov.to ? s.ov.to : recKey(s));
-/* The s 30B matters are asked for once: in the CAD write-off template, or on the main screen when an order or application is recorded.
+/* The s 30B matters are asked for once: in the template with the other reasons no order was issued, or on the main screen when an order or application is recorded.
    Ticks are kept in s.po30b either way, so they carry over if the outcome changes, and only print where they are asked for. */
-const s30bTpl = s => effKey(s) === 'cad' && fam(s) && !poIssued(s);
+const s30bTpl = s => fam(s) && !poIssued(s) && (effKey(s) === 'cad' || (s62Show(s) && s.act62C === 'reasons'));
 const s30bMain = s => s62Show(s) && !!s.act62C && s.act62C !== 'reasons' && !s30bTpl(s);
 const s30bAsk = s => s30bMain(s) || s30bTpl(s);
 const OUT_NAME = () => (effKey(S) ? OV_NAME[effKey(S)] : null);
@@ -2173,7 +2173,7 @@ function paneNarr() {
     fld('Details of incident', 'narrative', { area: true, rows: 14, req: true, hint: 'Third person. Refer to people by first name. Cover what was reported, what police saw and heard, and what each person said.' });
 }
 /* CAD write-off: three headings only. The CAD job itself already holds the location and the CAD text. */
-/* CAD write-off reasons, Restraining Orders Act 1997.
+/* Reasons no police order was issued, Restraining Orders Act 1997: CAD write-off (Narrative step), and an FVIR or IR that records written reasons (Actions and referrals step).
    s 5A decides whether there was family violence; s 30A sets the grounds for a police order; s 30B lists matters to consider.
    s 5A reasons are only offered when nothing recorded in the checklist points to family violence, so the text can't contradict it. */
 const LEG_5A = [
@@ -2200,7 +2200,10 @@ const S20_BRIEF = [
   ['', 'The person can still apply to a court in person for an FVRO or VRO on the same facts, even though police did not make an order (s 20(3)).']
 ];
 const LEG_30B = { a: 'the need to protect a person from family violence', b: 'the need to prevent behaviour that could reasonably make a person fear family violence', c: 'the wellbeing of children', e: 'the accommodation needs of the people involved', f: 'the hardship an order may cause', g: 'any similar behaviour by the people involved', h: 'other matters police considered relevant' };
-const legFv = s => fvInd(s) || any(s.trig) || offYes(s) || isBreach(s) || ftrAny(s);
+const legFv = s => fvInd(s) || any(s.trig) || offYes(s) || isBreach(s) || !!(s.ftr.elder || s.ftr.hbv || s.ftr.child);
+const legKid = s => kidsExp(s) || !!s.fvx.child;
+/* where family violence or a child's exposure is already recorded, the ground left is whether it is likely again */
+const legLabel = x => (x.v === 'a1' && legFv(S) ? 'No reasonable belief that the person is likely to commit family violence again' : x.v === 'a2' && legKid(S) ? 'No reasonable belief that a child is likely to be exposed to family violence again' : x.label);
 const legShow = () => fam(S) && !poIssued(S);
 const leg5A = () => legShow() && !legFv(S);
 const listAnd = (a, sep) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + sep + a[a.length - 1]);
@@ -2217,7 +2220,7 @@ function legLines() {
   }
   const g = [], bel = [], app = [];
   if (G.a1) bel.push(legFv(S) ? 'that family violence is likely to be committed again' : 'that family violence was committed and is likely to be committed again');
-  if (G.a2) bel.push('that a child was exposed to family violence and is likely to be exposed again');
+  if (G.a2) bel.push(legKid(S) ? 'that a child is likely to be exposed to family violence again' : 'that a child was exposed to family violence and is likely to be exposed again');
   if (G.b1) app.push('that family violence will be committed');
   if (G.b2) app.push('that a child will be exposed to family violence');
   if (bel.length) g.push('Police held no reasonable belief ' + bel.join(', or ') + '.');
@@ -2236,25 +2239,26 @@ function cadExtra() {
   return x;
 }
 const cadExtraReq = () => S.safety === 'yes' || !fam(S);
-const cadReason = () => (poIssued(S) ? 'Not applicable. A police order was issued.' :
-  [S.safety === 'no' ? STD_REASON() : '', ...legLines(), sentence(cadExtra())].filter(Boolean).join('\n'));
+const reasonLines = () => [S.safety === 'no' ? STD_REASON() : '', ...legLines(), sentence(cadExtra())].filter(Boolean);
+const cadReason = () => (poIssued(S) ? 'Not applicable. A police order was issued.' : reasonLines().join('\n'));
 /* An order needs the s 20(1) criteria, a ground in s 30A(1)(a) or (b), and must be necessary, so ruling out one ground alone does not rule out the order. Family violence is (1)(a) or (1)(b), so both must be ruled out. */
 function legMissing() {
   const m = [], A = T.leg.a5, G = T.leg.a30;
   if (poIssued(S)) return m;
   if (leg5A() && !(A.a && A.b)) m.push('s 5A reasons: tick (1)(a) and (1)(b)');
   if (legShow() && !(G.n || G.u || (G.a1 && G.a2 && G.b1 && G.b2))) m.push('s 30A reasons: tick one of the last two boxes, or all four grounds');
-  if (cadExtraReq() && !cadExtra()) m.push('Reason why police order not issued' + (fam(S) ? ': further detail' : ''));
+  if (cadExtraReq() && !cadExtra()) m.push((isCadFmt() ? 'Reason why police order not issued' : 'Reason an FVRO or police order was not sought') + (fam(S) ? ': further detail' : ''));
   return m;
 }
-const legRow = (id, attr, x, on) => '<label class="chk-line" for="' + id + '"><input type="checkbox" id="' + id + '" ' + attr + (on ? ' checked' : '') + '><span>' + esc(x.label) + ' <span class="ref">' + esc(x.ref) + '</span></span></label>';
+const legRow = (id, attr, x, on) => '<label class="chk-line" for="' + id + '"><input type="checkbox" id="' + id + '" ' + attr + (on ? ' checked' : '') + '><span>' + esc(legLabel(x)) + ' <span class="ref">' + esc(x.ref) + '</span></span></label>';
 function legPane() {
+  const cad = isCadFmt();
   if (poIssued(S)) return '<div class="ro">The checklist records a police order as issued, so no reason is needed.</div>';
   const req = ' <span class="req" aria-hidden="true">*</span>';
   const set = (legend, hint, rows) => '<fieldset class="fld leg"><legend class="l">' + legend + '</legend><span class="h">' + hint + '</span><div class="chk-list">' + rows + '</div></fieldset>';
-  let h = '<h4 class="fa-h">Reason why police order not issued</h4>';
+  let h = '<h4 class="fa-h">' + (cad ? 'Reason why police order not issued' : 'Reason an FVRO or police order was not sought') + '</h4>';
   if (S.safety === 'no') h += '<div class="ro">Prints first: ' + esc(STD_REASON()) + '</div>';
-  if (S.safety === 'yes') h += '<div class="ro"><b>The checklist records safety concerns as held.</b> Explain under Further detail why police did not issue an order.</div>';
+  if (S.safety === 'yes') h += '<div class="ro"><b>The checklist records safety concerns as held.</b> Explain under Further detail why police did not ' + (cad ? 'issue' : 'issue or apply for') + ' an order.</div>';
   if (legShow()) {
     if (leg5A()) h += set('s 5A: not family violence' + req, 'Family violence is either (1)(a) or (1)(b), so tick both to rule it out. If any of this did occur, tick it in the checklist instead.' + (S.fv.na && T.leg.a5.a && T.leg.a5.b ? ' Both are ticked because the checklist marks s 5A as not applicable.' : ''),
       LEG_5A.map(x => legRow('leg5-' + x.v, 'data-bind="leg.a5.' + x.v + '"', x, T.leg.a5[x.v])).join(''));
@@ -2265,7 +2269,7 @@ function legPane() {
     h += set('s 30B: matters considered', 'Tick each matter police considered.',
       PO_30B.map(x => legRow('leg30b-' + x.v, 'data-s30b="' + x.v + '"', x, S.po30b[x.v])).join(''));
   }
-  return h + fld(legShow() ? 'Further detail' : 'Reason', 'act.reasons', { area: true, rows: 3, req: cadExtraReq(), hint: legShow() ? 'Prints after the ticked reasons.' + (cadExtraReq() ? '' : ' Optional.') : 'Why police did not issue a police order.' });
+  return h + fld(legShow() ? 'Further detail' : 'Reason', 'act.reasons', { area: true, rows: 3, req: cadExtraReq(), hint: legShow() ? 'Prints after the ticked reasons.' + (cad ? '' : ' The ticks cover a police order. If police had a different reason for not applying for an FVRO, add it here (s 62C(c)).') + (cadExtraReq() ? '' : ' Optional.') : 'Why police did not issue a police order.' });
 }
 function paneCad() {
   const names = T.people.filter(x => x.first.trim()).map(x => '<span class="chip-n">' + esc(x.first.trim()) + '</span>').join('');
@@ -2311,7 +2315,6 @@ function paneFa() {
 const victimOf = () => T.people.find(x => x.role === 'victim' && (x.first.trim() || x.last.trim()));
 const victimFull = () => { const v = victimOf(); return v ? nameOf(v) : '[victim name]'; };
 const STD_REASON = () => 'No safety concerns held for ' + victimFull() + ' and/or children.';
-const reasonText = () => (T.act.reasons.trim() ? sentence(T.act.reasons) : S.safety === 'no' ? STD_REASON() : '');
 function chk(bind, label, rr) {
   const id = fid(bind);
   return '<label class="chk-line" for="' + id + '"><input type="checkbox" id="' + id + '" data-bind="' + bind + '"' + (rr ? ' data-rr="1"' : '') + (getPath(bind) ? ' checked' : '') + '><span>' + esc(label) + '</span></label>';
@@ -2331,10 +2334,7 @@ function paneAct() {
   if (S.entry.roa62B && S.entryMode === 'urgent') h += fld('Why approval could not be sought before the s 62B entry', 'act.entryWhy', { area: true, rows: 3, req: true, hint: 'Why entry was urgent and remote communication could not be used to seek senior officer approval (s 62B(1a)).' });
   if (S.entry.cia133b) h += fld('Senior officer who gave written approval for the s 133(3) entry', 'act.entrySO133', { req: true, hint: 'Rank, name and regimental number (s 133(4)(b)).' });
   if (isBreach(S)) h += fld(S.incident === 'fvro' ? 'FVRO number' : 'Police order number (order breached)', 'act.boNum', S.incident === 'fvro' ? { req: true, attrs: ' placeholder="###/####" autocomplete="off"' } : { req: true, attrs: PO_ATTRS }) + restraintPane('br', 'Condition(s) breached', 'Tick each condition of the order that was breached. Typing in a box ticks its condition.');
-  if (s62Show(S) && S.act62C === 'reasons') {
-    h += fld('Reason an FVRO or police order was not sought', 'act.reasons', { area: true, rows: 4, req: S.safety !== 'no', hint: 's 62C(c) written record. No safety concerns is the primary reason for not issuing a police order.' + (S.safety === 'no' ? ' Leave blank to use the standard wording.' : '') }) +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm" type="button" data-stdreason="1">Insert standard wording</button><span class="out-hint">No safety concerns held for &lt;victim name&gt; and/or children.</span></div>';
-  }
+  if (s62Show(S) && S.act62C === 'reasons') h += legPane() + '<h4 class="fa-h">Aftercare and other actions</h4>';
   if (poIssued(S)) {
     h += fld('Police order number', 'act.poNum', { req: true, attrs: PO_ATTRS }) +
       '<div class="grid2">' + fld('Duration (hours)', 'act.poHrs', { type: 'number', hint: '72 or fewer. Runs from service (s 30F).' }) + '<span></span>' +
@@ -2392,7 +2392,7 @@ function missingList() {
   if (isFvirFmt() && !T.fvir.obs.trim()) m.push('Observations');
   if (isFvirFmt()) m.push(...fviMissing());
   if (!T.narrative.trim()) m.push(isFvirFmt() ? 'Information received' : 'Details of incident');
-  if (s62Show(S) && S.act62C === 'reasons' && !reasonText()) m.push('Reason an FVRO or police order was not sought');
+  if (s62Show(S) && S.act62C === 'reasons') m.push(...legMissing());
   if (kidsExp(S) && !kidsOf().length) m.push('Child(ren) in the Persons step');
   if (poIssued(S) && !T.act.poNum.trim()) m.push('Police order number');
   else if (poIssued(S) && !poNumOk(T.act.poNum)) m.push('Police order number: 6 digits');
@@ -2409,8 +2409,9 @@ function fviMissing() {
 const fviText = () => { const L = fviLines(); return 'FV INFORMATION:\n' + (L.length ? L.join('\n') : 'Nil'); };
 /* which template step a missing item belongs to ('' = back on the checklist) */
 function missStep(t) {
+  if (/^s (5A|30A) reasons/.test(t)) return isCadFmt() ? 'Narrative' : 'Actions and referrals';
   if (/^(A person|Victim:|Other party:|Child\(ren\))/.test(t)) return 'Persons';
-  if (/^(Incident location|Incident details|Reason for attending|Reason why police order|s 5A reasons|s 30A reasons|Relationship description|Observations|Information received|Details of incident)/.test(t)) return 'Narrative';
+  if (/^(Incident location|Incident details|Reason for attending|Reason why police order|Relationship description|Observations|Information received|Details of incident)/.test(t)) return 'Narrative';
   if (/^FV information/.test(t)) return tMode === 'fvi' ? '1-9\'s' : 'FV information';
   if (/^Firearms/.test(t)) return 'Firearms';
   if (/^(s 62B|s 133|FVRO number|Breached police order|Reason an FVRO|Police |Restraint|Condition)/.test(t)) return 'Actions and referrals';
@@ -2516,7 +2517,7 @@ function actionLines(s, noReasons) {
     }
     if (s.act62C === 'tel') al.push('Telephone application made to an authorised magistrate (s18(1)(a) ROA).');
     if (s.act62C === 'fvro') al.push('FVRO application made on the person’s behalf (s24A(1)(b) ROA).');
-    if (s.act62C === 'reasons' && !noReasons) al.push('Reason an FVRO or police order was not sought (s62C(c) ROA): ' + (reasonText() || '[reason]'));
+    if (s.act62C === 'reasons' && !noReasons) { const r = reasonLines(), hd = 'Reason an FVRO or police order was not sought (s62C(c) ROA):'; if (r.length > 1) al.push(hd, ...r); else al.push(hd + ' ' + (r[0] || '[reason]')); }
     const m = s30bMain(s) ? QDEF.po30b.opts.filter(x => s.po30b[x.v]).map(x => lc(x.label)) : [];
     if (m.length) al.push('Matters considered (s30B ROA): ' + m.join('; ') + '.');
     if (A.poNotes.trim() && s.act62C && s.act62C !== 'reasons') al.push(sentence(A.poNotes));
@@ -2605,7 +2606,7 @@ function genText() {
   if (fa.length) L.push('', 'Firearms', ...(fa.length === 1 ? ['Firearms owned, present or involved: ' + fa[0]] : fa));
   const al = actionLines(s, true);
   if (al.length) L.push('', 'Police actions taken', ...al);
-  if (s62Show(s) && s.act62C === 'reasons') L.push('', 'Reason FVRO / police order not sought', reasonText() || '[reason]');
+  if (s62Show(s) && s.act62C === 'reasons') L.push('', 'Reason FVRO / police order not sought', reasonLines().join('\n') || '[reason]');
   if (ovActive(s) && s.ov.to) L.push('', 'Outcome: ' + OV_OPTS[s.ov.to] + '. Officer override of the recommended outcome (' + OV_OPTS[recKey(s)] + '). Rationale: ' + sentence(s.ov.why));
   else if (k === 'ir') L.push('', bpoOnly(s) ? 'Outcome: IR (non-Family Violence). Breach of police order is the only offence, and the parties are not immediate family.' : 'Outcome: IR. Extended family member with no FVIR trigger; ' + (offYes(s) ? 'an offence is alleged.' : 'a police order was issued.'));
   else L.push('', 'Outcome: ' + (k ? OV_OPTS[k] + '.' : 'not yet set.'));
@@ -2717,7 +2718,6 @@ $('#tplBody').addEventListener('click', e => {
   const rm = e.target.closest('[data-rm]'); if (rm) { T.people.splice(+rm.getAttribute('data-rm'), 1); renderTpl(null, true); return; }
   if (e.target.closest('#tplCopy')) { copyText($('#tplOut').value, 'Text copied', e.target.closest('#tplCopy')); return; }
   if (e.target.closest('#tplRebuild')) { outStore().edited = false; renderTpl(null, true); return; }
-  if (e.target.closest('[data-stdreason]')) { T.act.reasons = STD_REASON(); renderTpl(null, true); return; }
 });
 $('#tplBody').addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details.pedit')) { const x = T.people[+d.getAttribute('data-i')]; if (x) x.ed = d.open; } }, true);
 $('#tplSteps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) gotoStep(+b.getAttribute('data-step')); });
@@ -2872,7 +2872,8 @@ const EXAMPLES = [
     exFvi('yes', 'Kris threatened to kill Jo', { ever: { 6: 'Previous threats when Jo raised leaving' }, cc: { 0: 'Decides who Jo can see', 4: 'Stops Jo seeing her friends', 8: 'Family honour used to control Jo' }, risk: { 7: 'Jo has told Kris she wants to leave' }, fear: { 0: 'Jo believes Kris will kill her if she leaves' } });
   } },
   { id: 'ex9', name: 'Dating couple, no safety concerns, officer overrides CAD to FVIR', expect: 'cad', ov: 'fvir', load() {
-    Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'intimate', offence: 'no', safety: 'no', act62C: 'reasons' }); S.ftr = { none: true };
+    Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'intimate', offence: 'no', safety: 'no', act62C: 'reasons' }); S.fv = { na: true }; S.ftr = { none: true }; S.po30b = { a: true, g: true };
+    Object.assign(T.leg.a5, { a: true, b: true }); T.leg.a30.n = true;
     S.ov = { on: true, to: 'fvir', why: 'Third attendance at this address in a month. No safety concerns are held tonight, but an FVIR will record the escalating pattern' };
     T.addr = '9 Example Rise, Example WA'; T.cadText = 'Caller reports her partner smashed a mug during an argument';
     T.people = [exP('Lou', 'Test', '1999-12-12', 'victim'), exP('Ash', 'Test', '1997-05-25', 'other')];
@@ -2919,6 +2920,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 30, d: '28/12/2026', items: ['FVIR and IR: when no police order or application is made, the Actions and referrals step now has the same ss 5A, 30A and 30B tick boxes as the CAD write-off.', 'An alert or a declared SFVO warning by itself no longer hides the s 5A reasons.'] },
   { v: 29, d: '28/12/2026', items: ['The s 30B matters are asked for once. The main screen shows them only when a police order, telephone application or FVRO application is selected. For a CAD write-off, they sit in the template.'] },
   { v: 28, d: '28/12/2026', items: ['“Not applicable” added to the s 5A conduct question, for when no conduct is reported or observed.', 'Ticking it clears any s 5A conduct and s 62A triggers, and ticks the two s 5A reasons in the CAD write-off.'] },
   { v: 27, d: '28/12/2026', items: ['The new icon now works inside the app. Its three branches (CAD write-off, IR, FVIR) sit on the outcome card and in the bottom bar, and the branch to the outcome lights up in gold.', 'The header shows the new icon.', 'With an officer override, the recommended branch stays dashed beside the one chosen.'] },
