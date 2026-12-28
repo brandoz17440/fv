@@ -413,7 +413,9 @@ details.more[open] > .opts { padding: 0; gap: 1px; background: var(--line); }
 .of1 dt span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
 .of1 dd { margin: 0; min-width: 54px; padding: 4px 12px; border-radius: 8px; background: var(--navy-soft); text-align: center; font-size: 17px; font-weight: 750; line-height: 1.4; }
 .of1 dd.wait { background: var(--warn-soft); color: var(--warn); font-size: 14px; font-weight: 650; }
-.of1 .of1-n { margin-top: 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.of1 .of1-o { grid-template-columns: minmax(0, 1fr); }
+.of1 .of1-o dt { font-size: 15px; color: var(--ink-2); }
+.of1 .of1-o dd { padding: 0; background: none; text-align: left; font-size: 16px; font-weight: 700; }
 .sec-h { margin: 0; padding: 16px var(--pad) 10px; font-size: 18px; font-weight: 700; line-height: 1.3; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .sec-h span { font-size: 15px; font-weight: 450; color: var(--out); }
 .flags { list-style: none; margin: 0; padding: 0 var(--pad) 14px; display: grid; gap: 12px; }
@@ -1680,26 +1682,31 @@ function forkSvg(big) {
   });
   return '<svg viewBox="0 0 ' + g.w + ' ' + g.h + '" stroke-width="' + g.sw + '" aria-hidden="true">' + h + '</svg>';
 }
-/* The FV Pathway screen in OneForce Core: its questions, word for word, answered from the checklist.
-   A breach incident skips the s 62C step here, so the police order answer covers a new order made at this incident. */
+/* The FV Pathway screen in OneForce Core: its questions, word for word and in its order, answered from the checklist.
+   Selecting Yes for an offence brings up the breach question in place of the police order question. With Yes to both, the police order
+   question is not shown; whether it returns after No is not confirmed, so that row says so.
+   A breach incident skips the s 62C step here, so its police order answer covers a new order made at this incident. */
 function oneForce(s) {
   const yn2 = x => (x == null ? null : x ? 'Yes' : 'No');
+  const off = offYes(s) ? true : s.offence === 'no' ? false : null, ovr = ovActive(s);
   const R = [
     { q: 'Immediate Family?', a: yn2(cat(s) === 'imm') },
     { q: 'Do any of these conditions apply?', a: yn2(ftrAny(s) ? true : s.ftr.none ? false : null) },
-    { q: 'Is an offence being recorded for this Incident?', a: yn2(offYes(s) ? true : s.offence === 'no' ? false : null) }
+    { q: 'Is an offence being recorded for this Incident?', a: yn2(off) }
   ];
-  if (s.incident === 'po') R.push({ q: 'If asked: breach of police order only?', a: yn2(bpoOnly(s)) });
-  R.push(isBreach(s) ? { q: 'Police Order made at this incident?', a: 'No', n: 'Select Yes if police made a new order at this incident.' }
-    : { q: 'Police Order made at this incident?', a: yn2(poIssued(s) ? true : !s62Show(s) || s.act62C ? false : null) });
+  if (off) R.push({ q: 'Is this a Breach Police Order offence only Incident?', a: yn2(bpoOnly(s)) });
+  if (!off || !bpoOnly(s)) R.push({ q: 'Police Order made at this incident?', a: isBreach(s) ? 'No' : yn2(poIssued(s) ? true : !s62Show(s) || s.act62C ? false : null),
+    n: [off ? 'Only if OneForce Core shows this question.' : '', isBreach(s) ? 'Select Yes if police made a new order at this incident.' : ''].filter(Boolean).join(' ') });
+  /* OneForce outcome names are known for the FVIR and IR only */
+  const k = recKey(s); if (k === 'fvir' || k === 'ir') R.push({ q: 'Recommended Outcome', out: outcome(s).sub });
+  R.push({ q: 'Proceed with the recommended outcome?', a: !ovr ? 'Yes' : !s.ov.to ? null : s.ov.to === k ? 'Yes' : 'No', n: ovr && s.ov.to && s.ov.to !== k ? 'Your override is ' + OV_NAME[s.ov.to] + '.' : '' });
   return R;
 }
 function oneForceHtml() {
   if (P(S) == null) return '';
-  const ov = ovActive(S) && S.ov.to && S.ov.to !== recKey(S);
   return '<section class="of1" aria-labelledby="of1H"><h3 id="of1H">Select in OneForce Core</h3><p>FV Pathway screen</p><dl>' +
-    oneForce(S).map(r => '<div><dt>' + esc(r.q) + (r.n ? '<span>' + esc(r.n) + '</span>' : '') + '</dt><dd' + (r.a ? '' : ' class="wait"') + '>' + (r.a || 'Not answered') + '</dd></div>').join('') + '</dl>' +
-    (ov ? '<p class="of1-n">These answers match the checklist, so OneForce Core may calculate ' + esc(OV_NAME[recKey(S)]) + ' and not your override.</p>' : '') + '</section>';
+    oneForce(S).map(r => (r.out ? '<div class="of1-o"><dt>' + esc(r.q) + ' should show</dt><dd>' + esc(r.out) + '</dd></div>' :
+      '<div><dt>' + esc(r.q) + (r.n ? '<span>' + esc(r.n) + '</span>' : '') + '</dt><dd' + (r.a ? '' : ' class="wait"') + '>' + (r.a || 'Not answered') + '</dd></div>')).join('') + '</dl></section>';
 }
 let lastOutKey = null;
 function renderOutcome() {
@@ -3030,6 +3037,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 33, d: '28/12/2026', items: ['“Select in OneForce Core” now follows OneForce when an offence is recorded: the Breach Police Order question takes the place of the police order question.', 'It also shows the Recommended Outcome to expect, and whether to proceed with it. For an officer override, that answer is No.'] },
   { v: 32, d: '28/12/2026', items: ['“Select in OneForce Core” added to the outcome card. It gives the Yes or No for each question on the OneForce FV Pathway screen.', 'Pressing Done at the end of a template now goes to that list.'] },
   { v: 31, d: '28/12/2026', items: ['6 new examples, 15 in total: written reasons in an FVIR and an IR, an alert that needs an FVIR, the s 20(1) urgency reason, a telephone application with approved s 62B entry, and a breach of police order with a second offence.', 'The Examples menu is grouped by report, and each example says what it shows.', 'FVIR and IR: when only a s 5A(2) example is ticked, the line now starts “Conduct reported or observed”.'] },
   { v: 30, d: '28/12/2026', items: ['FVIR and IR: when no police order or application is made, the Actions and referrals step now has the same ss 5A, 30A and 30B tick boxes as the CAD write-off.', 'An alert or a declared SFVO warning by itself no longer hides the s 5A reasons.'] },
