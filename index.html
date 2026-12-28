@@ -1815,7 +1815,7 @@ const T0 = () => ({
   people: [blankPerson('victim'), blankPerson('other')],
   narrative: '',
   /* CAD write-off: ticked reasons under s 5A and s 30A. s 30B ticks live in S.po30b, shared with the checklist */
-  leg: { a5: { a: false, b: false, p: false, ch: false }, a30: { a1: false, a2: false, b1: false, b2: false, n: false } },
+  leg: { a5: { a: false, b: false, p: false, ch: false }, a30: { a1: false, a2: false, b1: false, b2: false, n: false, u: false } },
   risk: { kidsD: '', fa: '', faOther: '', faLic: '', faD: '', faSz: '', faAuth: { b62: false, e62: false, s14: false, fa346: false, oth: false }, faGr: { a: false, b: false, c: false, d: false }, fa347: false, faOthT: '', faFrom: '', faItems: '', faTold: false, faRcpt: false, faRcptNo: '', faIr: '', faNoWhy: '' },
   act: { entrySO: '', entryWhy: '', entrySO133: '', boNum: '', br: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, c5: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, poNum: '', poHrs: '72', poInc: false, poSrvDate: '', poSrvTime: '', rptNo: false, crisis: false, r: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, c5: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, reasons: '', poNotes: '', advice: '', other: '' },
   fvi: fviBlank(),
@@ -2117,7 +2117,17 @@ const LEG_30A = [
   { v: 'a2', label: 'No reasonable belief that a child was exposed to family violence and is likely to be again', ref: 's 30A(1)(a)(ii)' },
   { v: 'b1', label: 'No reasonable grounds, for police or anyone else, to apprehend that family violence will be committed', ref: 's 30A(1)(b)(i)' },
   { v: 'b2', label: 'No reasonable grounds, for police or anyone else, to apprehend that a child will be exposed to family violence', ref: 's 30A(1)(b)(ii)' },
-  { v: 'n', label: 'A police order is not necessary to ensure a person’s safety', ref: 's 30A(1)' }
+  { v: 'n', label: 'A police order is not necessary to ensure a person’s safety', ref: 's 30A(1)' },
+  { v: 'u', label: 'No reasonable belief that the case meets the urgency criteria in s 20(1)(a) or (b)', ref: 's 30A(1), 20(1)' }
+];
+/* s 20 in brief, for the red tab under the s 20(1) tick box */
+const S20_BRIEF = [
+  ['', 'Section 20(1) is an urgency test. A magistrate applies it before hearing a telephone application for an FVRO or VRO. Section 30A(1) has police apply the same test before making a police order.'],
+  ['', 'The case meets the test if either of these applies:'],
+  ['sub', '(a) Applying in person is not practical, because of the time or location of the behaviour or how urgently the order is needed.'],
+  ['sub', '(b) Some other factor justifies an urgent order without the applicant going to court.'],
+  ['', 'Tick the box only if police do not reasonably believe that (a) or (b) applies.'],
+  ['', 'The person can still apply to a court in person for an FVRO or VRO on the same facts, even though police did not make an order (s 20(3)).']
 ];
 const LEG_30B = { a: 'the need to protect a person from family violence', b: 'the need to prevent behaviour that could reasonably make a person fear family violence', c: 'the wellbeing of children', e: 'the accommodation needs of the people involved', f: 'the hardship an order may cause', g: 'any similar behaviour by the people involved', h: 'other matters police considered relevant' };
 const legFv = s => fvInd(s) || any(s.trig) || offYes(s) || isBreach(s) || ftrAny(s);
@@ -2143,6 +2153,7 @@ function legLines() {
   if (bel.length) g.push('Police held no reasonable belief ' + bel.join(', or ') + '.');
   if (app.length) g.push('Police identified no reasonable grounds, for police or anyone else, to apprehend ' + app.join(', or ') + '.');
   if (G.n) g.push('A police order was not necessary to ensure the safety of any person.');
+  if (G.u) g.push('Police held no reasonable belief that the case met the urgency criteria in s 20(1)(a) or (b).');
   if (g.length) L.push('s 30A: ' + g.join(' '));
   const m = PO_30B.filter(x => S.po30b[x.v]).map(x => LEG_30B[x.v]);
   if (m.length) L.push('s 30B: Police considered ' + listAnd(m, m.length > 2 ? ', and ' : ' and ') + '.');
@@ -2157,12 +2168,12 @@ function cadExtra() {
 const cadExtraReq = () => S.safety === 'yes' || !fam(S);
 const cadReason = () => (poIssued(S) ? 'Not applicable. A police order was issued.' :
   [S.safety === 'no' ? STD_REASON() : '', ...legLines(), sentence(cadExtra())].filter(Boolean).join('\n'));
-/* An order needs a ground in s 30A(1)(a) or (b) and must be necessary, so ruling out one ground alone does not rule out the order. Family violence is (1)(a) or (1)(b), so both must be ruled out. */
+/* An order needs the s 20(1) criteria, a ground in s 30A(1)(a) or (b), and must be necessary, so ruling out one ground alone does not rule out the order. Family violence is (1)(a) or (1)(b), so both must be ruled out. */
 function legMissing() {
   const m = [], A = T.leg.a5, G = T.leg.a30;
   if (poIssued(S)) return m;
   if (leg5A() && !(A.a && A.b)) m.push('s 5A reasons: tick (1)(a) and (1)(b)');
-  if (legShow() && !(G.n || (G.a1 && G.a2 && G.b1 && G.b2))) m.push('s 30A reasons: tick “not necessary” or all four grounds');
+  if (legShow() && !(G.n || G.u || (G.a1 && G.a2 && G.b1 && G.b2))) m.push('s 30A reasons: tick one of the last two boxes, or all four grounds');
   if (cadExtraReq() && !cadExtra()) m.push('Reason why police order not issued' + (fam(S) ? ': further detail' : ''));
   return m;
 }
@@ -2178,8 +2189,9 @@ function legPane() {
     if (leg5A()) h += set('s 5A: not family violence' + req, 'Family violence is either (1)(a) or (1)(b), so tick both to rule it out. If any of this did occur, tick it in the checklist instead.',
       LEG_5A.map(x => legRow('leg5-' + x.v, 'data-bind="leg.a5.' + x.v + '"', x, T.leg.a5[x.v])).join(''));
     else h += '<div class="ro">The checklist records family violence conduct, a trigger or an offence, so the s 5A reasons are not offered. Rely on s 30A and s 30B.</div>';
-    h += set('s 30A: grounds for a police order not met' + req, 'An order needs one of these four grounds and must be necessary for a person’s safety. Tick the last box, or all four grounds, to rule it out.',
-      LEG_30A.map(x => legRow('leg30-' + x.v, 'data-bind="leg.a30.' + x.v + '"', x, T.leg.a30[x.v])).join(''));
+    h += set('s 30A: grounds for a police order not met' + req, 'An order needs one of the first four grounds, must be necessary for a person’s safety, and must meet the s 20(1) urgency criteria. Tick either of the last two boxes, or all four grounds, to rule it out.',
+      LEG_30A.map(x => legRow('leg30-' + x.v, 'data-bind="leg.a30.' + x.v + '"', x, T.leg.a30[x.v])).join('') +
+      '<details class="defs s20"><summary>What is the s 20(1) urgency test?</summary><div class="stat">' + S20_BRIEF.map(([c, x]) => '<p' + (c ? ' class="' + c + '"' : '') + '>' + esc(x) + '</p>').join('') + '</div></details>');
     h += set('s 30B: matters considered', 'Tick each matter police considered. Ticks are shared with the checklist.',
       PO_30B.map(x => legRow('leg30b-' + x.v, 'data-s30b="' + x.v + '"', x, S.po30b[x.v])).join(''));
   }
@@ -2837,6 +2849,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 25, d: '28/12/2026', items: ['CAD write-off: new s 30A tick box for a case that does not meet the urgency criteria in s 20(1).', 'A red tab under it explains s 20 in brief.'] },
   { v: 24, d: '28/12/2026', items: ['CAD write-off: tick boxes for the reason no police order was issued, under ss 5A, 30A and 30B of the Restraining Orders Act 1997. Each section prints as one line.', 'The s 5A reasons are hidden when the checklist records family violence conduct, a trigger or an offence.', 'The standard “No safety concerns” line prints by itself, and a Further detail box covers anything else.'] },
   { v: 23, d: '28/12/2026', items: ['Simpler CAD write-off: three headings only (PERSONS INVOLVED & RELATIONSHIP, INCIDENT DETAILS, REASON WHY POLICE ORDER NOT ISSUED).', 'Its template now has three steps. The Firearms and Actions steps, the location box and the CAD text box stay in the FVIR and IR.'] },
   { v: 22, d: '28/12/2026', items: ['Number formats shown in the boxes and examples: firearms licence ####### (7 digits), FVRO ###/#### and property receipt ######.'] },
