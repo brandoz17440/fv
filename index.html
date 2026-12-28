@@ -254,6 +254,7 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; background: var(--dec); border-radius: var(--r); font-size: 15px; line-height: 1.45; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dec-line) 55%, transparent); }
 .banner b { font-weight: 700; }
 .ex-pill { margin: 0 4px; }
+.ex-show { display: block; margin-top: 6px; }
 
 /* ---------- Pathway ---------- */
 .lane { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow); padding-block: 10px; }
@@ -2487,7 +2488,7 @@ function relLines(s) {
   const conduct = QDEF.fv.opts.filter(x => s.fv[x.v] && x.ref).map(x => lc(x.label) + ' (' + sref(x.ref, 'ROA') + ')');
   if (conduct.length) L.push('Conduct reported or observed: ' + conduct.join('; ') + '.');
   const ex = QDEF.fvx.opts.filter(x => s.fvx[x.v]).map(x => lc(x.label));
-  if (ex.length) L.push('This included: ' + ex.join('; ') + '.');
+  if (ex.length) L.push((conduct.length ? 'This included: ' : 'Conduct reported or observed: ') + ex.join('; ') + '.');
   return L;
 }
 function offenceLines(s) {
@@ -2772,7 +2773,7 @@ function exFvi(now, nowD, parts) {
   }
 }
 const EXAMPLES = [
-  { id: 'ex1', name: 'Partner, no offence, child exposed, police order issued', expect: 'fvir', load() {
+  { id: 'ex1', name: 'Partner, no offence, child exposed, police order issued', expect: 'fvir', show: 'a police order with its restraints, the s 30B matters on the main screen, and firearms seized under the Firearms Act.', load() {
     Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'partner', offence: 'no', safety: 'yes', act62C: 'po' });
     S.fv = { b: true }; S.fvx = { remarks: true, isolate: true }; S.trig = { safety: true }; S.ftr = { child: true };
     S.po30b = { a: true, b: true, c: true, e: true, f: true, g: true };
@@ -2789,7 +2790,7 @@ const EXAMPLES = [
     Object.assign(T.act.r, { c1: true, c2: true, c2addr: '1 Sample Street, Example WA', c2m: '50', c3: true, c3m: '50', c4: true });
     exFvi('no', '', { cc: { 2: 'Casey has made repeated derogatory remarks towards Jordan over recent weeks', 4: 'Casey has stopped Jordan from visiting family' }, fear: { 2: 'Jordan stated being fearful of Casey' } });
   } },
-  { id: 'ex2', name: 'Married couple, verbal argument, no safety concerns', expect: 'cad', load() {
+  { id: 'ex2', name: 'Married couple, verbal argument, no safety concerns', expect: 'cad', show: 'a CAD write-off, with the ss 5A, 30A and 30B reasons in the Narrative step.', load() {
     Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'partner', offence: 'no', safety: 'no', act62C: 'reasons' }); S.fv = { na: true }; S.ftr = { none: true }; S.po30b = { a: true, b: true };
     Object.assign(T.leg.a5, { a: true, b: true }); Object.assign(T.leg.a30, { a1: true, b1: true, n: true });
     T.addr = '2 Sample Road, Example WA'; T.cadText = 'Neighbour reports yelling from the house next door';
@@ -2799,7 +2800,7 @@ const EXAMPLES = [
     Object.assign(T.risk, { fa: 'no' });
     Object.assign(T.act, { rptNo: true });
   } },
-  { id: 'ex3', name: 'Adult brothers, assault causing bodily harm, police order', expect: 'ir', load() {
+  { id: 'ex3', name: 'Adult brothers, assault causing bodily harm, police order', expect: 'ir', show: 'an IR for extended family, with an offence and a police order.', load() {
     Object.assign(S, { incident: 'other', relCat: 'ext', rel: 'sibling', offence: 'yes', safety: 'yes', act62C: 'po' });
     S.fv = { a: true }; S.fvx = { assault: true }; S.trig = { offence: true, safety: true }; S.ftr = { none: true }; S.po30b = { a: true, b: true, e: true, f: true };
     exOff('cc317');
@@ -2811,7 +2812,7 @@ const EXAMPLES = [
     Object.assign(T.act, { poNum: '######', poSrvDate: '2026-11-05', poSrvTime: '18:20', rptNo: true, advice: 'Morgan was told how to apply for an FVRO' });
     Object.assign(T.act.r, { c1: true, c2: true, c2addr: '3 Example Avenue, Example WA', c2m: '100', c4: true });
   } },
-  { id: 'ex4', name: 'Ex-partner, breach of police order only (text messages)', expect: 'fvir', load() {
+  { id: 'ex4', name: 'Ex-partner, breach of police order only (text messages)', expect: 'fvir', show: 'a breach of police order by itself. For immediate family it needs an FVIR.', load() {
     Object.assign(S, { relCat: 'imm', rel: 'expartner' }); exIncident('po'); S.ftr = { none: true };
     T.addr = '4 Sample Close, Example WA'; T.cadText = 'Caller reports her ex-partner keeps messaging her despite a police order';
     T.people = [exP('Taylor', 'Example', '1995-06-30', 'victim'), exP('Jamie', 'Example', '1994-01-17', 'other')];
@@ -2823,7 +2824,7 @@ const EXAMPLES = [
     Object.assign(T.act, { rptNo: true, advice: 'Taylor was told to keep the messages and how to apply for an FVRO' });
     exFvi('no', '', { ever: { 0: 'Police order issued 2 days ago after an argument' }, cc: { 1: 'Repeated text messages since the separation' }, risk: { 6: 'Separated 2 days ago' } });
   } },
-  { id: 'ex5', name: 'Mother and adult son, breach of police order only, grandchild present', expect: 'ir', load() {
+  { id: 'ex5', name: 'Mother and adult son, breach of police order only, grandchild present', expect: 'ir', show: 'the same breach for extended family. It stays an IR, even with a child present.', load() {
     Object.assign(S, { relCat: 'ext', rel: 'adultchild' }); exIncident('po'); S.ftr = { child: true };
     T.addr = '5 Example Street, Example WA'; T.cadText = 'Caller reports her adult son has come to the house despite a police order';
     T.people = [exP('Pat', 'Sample', '1974-02-19', 'victim'), exP('Lee', 'Sample', '2002-10-05', 'other'), exP('Ava', 'Sample', '2021-03-03', 'child', { rel: 'granddaughter of Pat, in Pat\'s care', present: 'yes' })];
@@ -2833,7 +2834,7 @@ const EXAMPLES = [
     T.act.boNum = '######'; Object.assign(T.act.br, { c2: true, c2addr: '5 Example Street, Example WA', c2m: '50' });
     Object.assign(T.act, { rptNo: true, advice: 'Pat was told how to apply for an FVRO' });
   } },
-  { id: 'ex6', name: 'Ex-partner, breach of FVRO, firearms not given up (s 62E seizure)', expect: 'fvir', load() {
+  { id: 'ex6', name: 'Ex-partner, breach of FVRO, firearms not given up (s 62E seizure)', expect: 'fvir', show: 'a breach of FVRO, and firearms seized under s 62E.', load() {
     Object.assign(S, { relCat: 'imm', rel: 'expartner' }); exIncident('fvro'); S.ftr = { none: true };
     T.addr = '6 Sample Lane, Example WA'; T.cadText = 'Caller reports her ex-husband followed her home in his car; FVRO in place';
     T.people = [exP('Robin', 'Test', '1980-12-01', 'victim'), exP('Kim', 'Test', '1978-07-07', 'other', { fa: { own: true, present: false, inv: false } })];
@@ -2846,7 +2847,7 @@ const EXAMPLES = [
     Object.assign(T.act, { rptNo: true, advice: 'Robin was told how to report any further breach' });
     exFvi('no', '', { ever: { 0: 'FVRO made 3 months ago', 6: 'Kim threatened Robin during the separation' }, cc: { 1: 'Followed Robin by car' }, risk: { 6: 'Separated 8 months ago' }, fear: { 2: 'Robin fears Kim will hurt her' } });
   } },
-  { id: 'ex7', name: 'Older person and paid carer, elder abuse (trust relationship)', expect: 'fvir', load() {
+  { id: 'ex7', name: 'Older person and paid carer, elder abuse (trust relationship)', expect: 'fvir', show: 'elder abuse by a carer, which needs an FVIR outside the family.', load() {
     Object.assign(S, { incident: 'other', relCat: 'trust', rel: 'trust', offence: 'no' }); relAfter(S);
     T.addr = '7 Example Court, Example WA'; T.cadText = 'Daughter reports concerns about her mother\'s carer';
     T.people = [exP('Elaine', 'Sample', '1944-05-09', 'victim'), exP('Chris', 'Example', '1979-11-30', 'other'), exP('Dana', 'Sample', '1970-02-14', 'witness')];
@@ -2857,7 +2858,7 @@ const EXAMPLES = [
     Object.assign(T.act, { rptNo: true, advice: 'Dana was given contact details for elder abuse support services' });
     exFvi('no', '', { ever: { 6: 'Told she would be put in a nursing home if she complained' }, cc: { 0: 'Keeps Elaine\'s bank card', 2: 'Shouts at Elaine', 7: 'Unexplained cash withdrawals' } });
   } },
-  { id: 'ex8', name: 'Partner, threat to kill, honour based violence, declared SFVO, urgent s 62B entry', expect: 'fvir', load() {
+  { id: 'ex8', name: 'Partner, threat to kill, honour based violence, declared SFVO, urgent s 62B entry', expect: 'fvir', show: 'urgent s 62B entry without senior officer approval, and an FVRO application.', load() {
     Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'partner', offence: 'yes', safety: 'yes', act62C: 'fvro', entryMode: 'urgent' });
     S.entryAct = { roa: true }; S.entry = { roa62B: true }; S.entryRpt = { done: true };
     S.fv = { a: true, b: true }; S.fvx = { isolate: true }; S.trig = { offence: true, safety: true }; S.ftr = { hbv: true, sfvo: true }; S.po30b = { a: true, b: true, g: true };
@@ -2871,7 +2872,7 @@ const EXAMPLES = [
     Object.assign(T.act, { entryWhy: 'A woman screaming and a male voice threatening to kill her were heard from the street. No senior officer could be reached by radio or phone, and immediate entry was needed to check her safety', rptNo: true, advice: 'Jo was told the FVRO application is being made on her behalf' });
     exFvi('yes', 'Kris threatened to kill Jo', { ever: { 6: 'Previous threats when Jo raised leaving' }, cc: { 0: 'Decides who Jo can see', 4: 'Stops Jo seeing her friends', 8: 'Family honour used to control Jo' }, risk: { 7: 'Jo has told Kris she wants to leave' }, fear: { 0: 'Jo believes Kris will kill her if she leaves' } });
   } },
-  { id: 'ex9', name: 'Dating couple, no safety concerns, officer overrides CAD to FVIR', expect: 'cad', ov: 'fvir', load() {
+  { id: 'ex9', name: 'Dating couple, no safety concerns, officer overrides CAD to FVIR', expect: 'cad', ov: 'fvir', show: 'an officer override. The recommended branch stays dashed beside the one chosen.', load() {
     Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'intimate', offence: 'no', safety: 'no', act62C: 'reasons' }); S.fv = { na: true }; S.ftr = { none: true }; S.po30b = { a: true, g: true };
     Object.assign(T.leg.a5, { a: true, b: true }); T.leg.a30.n = true;
     S.ov = { on: true, to: 'fvir', why: 'Third attendance at this address in a month. No safety concerns are held tonight, but an FVIR will record the escalating pattern' };
@@ -2883,6 +2884,82 @@ const EXAMPLES = [
     Object.assign(T.risk, { fa: 'no' });
     Object.assign(T.act, { rptNo: true, advice: 'Both parties were given information on local support services' });
     exFvi('no', '', { ever: { 0: 'Two attendances in the past month for arguments' }, risk: { 8: 'Arguments are happening more often' } });
+  } },
+  { id: 'ex10', name: 'Partner, child exposed, no order made (written reasons)', expect: 'fvir', show: 'an FVIR with written reasons. Open the template at Actions and referrals for the ss 30A and 30B tick boxes.', load() {
+    Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'partner', offence: 'no', safety: 'no', act62C: 'reasons' });
+    S.fv = { b: true }; S.fvx = { remarks: true, child: true }; S.ftr = { child: true }; S.po30b = { a: true, c: true, e: true };
+    T.leg.a30.n = true;
+    T.addr = '10 Sample Street, Example WA'; T.cadText = 'Caller reports an argument with her partner; child in the house';
+    T.people = [exP('Mel', 'Sample', '1989-03-22', 'victim'), exP('Toni', 'Sample', '1987-10-09', 'other'), exP('Noah', 'Sample', '2017-06-15', 'child', { rel: 'son of Mel and Toni', present: 'yes' })];
+    T.relD = 'Mel and Toni have been in a de facto relationship for 10 years and live together with their son Noah';
+    T.fvir = { obs: 'Both parties were calm when police arrived. No injuries and no damage', wit: '' };
+    T.narrative = 'Mel stated that Toni has called her useless most days this month and tonight told her she could not go out until the bills were paid. Noah was in the hallway and heard the argument. Mel stated she does not fear for her safety or Noah\'s. Toni agreed to stay with his parents for the week. Police spoke to Noah, who was well.';
+    Object.assign(T.risk, { kidsD: 'Noah was in the hallway and heard the argument', fa: 'no' });
+    Object.assign(T.act, { reasons: 'Mel did not want to apply for an FVRO and was told how to apply later', rptNo: true, advice: 'Mel was given information on family violence support services' });
+    exFvi('no', '', { cc: { 0: 'Told Mel she could not go out until the bills were paid', 2: 'Called Mel useless most days this month' }, risk: { 8: 'Remarks have become daily this month' } });
+  } },
+  { id: 'ex11', name: 'Ex-partners, no conduct reported, alert requires an FVIR', expect: 'fvir', show: 'an alert that needs an FVIR even though s 5A is not applicable. The template then offers the s 5A reasons as well.', load() {
+    Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'expartner', offence: 'no', safety: 'no', act62C: 'reasons' });
+    S.fv = { na: true }; S.ftr = { alert: true }; S.po30b = { a: true, g: true };
+    Object.assign(T.leg.a5, { a: true, b: true, p: true }); Object.assign(T.leg.a30, { a1: true, b1: true, n: true });
+    T.addr = '11 Example Way, Example WA'; T.cadText = 'Neighbour reports raised voices while a couch is being moved out';
+    T.people = [exP('Dale', 'Test', '1983-01-30', 'victim'), exP('Ali', 'Test', '1985-04-18', 'other')];
+    T.relD = 'Dale and Ali were married for 7 years and separated 1 year ago. They have no children. Both describe contact since then as civil';
+    T.fvir = { obs: 'Both parties were loading a trailer together. No injuries, no damage and no signs of distress', wit: 'The neighbour stated that she heard loud voices but no threats' };
+    T.narrative = 'Dale and Ali both stated that they had raised their voices because the couch was stuck in the doorway. Each was spoken to alone. Both denied any argument, violence or threats, and neither held concerns for their safety. An alert at the address states that an FVIR is required.';
+    Object.assign(T.risk, { fa: 'no' });
+    Object.assign(T.act, { rptNo: true, advice: 'Both parties were given information on local support services' });
+    exFvi('no', '', { ever: { 0: 'One report before the separation' }, risk: { 6: 'Separated 1 year ago' } });
+  } },
+  { id: 'ex12', name: 'Adult sisters, derogatory remarks, reported two weeks later', expect: 'cad', show: 'a CAD write-off where s 5A conduct is recorded, so the s 5A reasons are hidden. It uses the s 20(1) urgency reason.', load() {
+    Object.assign(S, { incident: 'other', relCat: 'ext', rel: 'sibling', offence: 'no', safety: 'no', act62C: 'reasons' });
+    S.fv = { b: true }; S.fvx = { remarks: true }; S.ftr = { none: true }; S.po30b = { a: true, b: true, g: true };
+    Object.assign(T.leg.a30, { n: true, u: true });
+    T.addr = 'Example Police Station'; T.cadText = 'Person at the front counter wishes to report her sister';
+    T.people = [exP('Quinn', 'Example', '1986-11-02', 'victim'), exP('Brooke', 'Example', '1982-09-27', 'other')];
+    T.relD = 'Quinn and Brooke are adult sisters. They live in different towns and see each other at family events';
+    T.narrative = 'Quinn attended the station on a weekday morning. She stated that Brooke called her worthless and a liar in front of relatives at two family lunches, most recently 2 weeks ago. Quinn stated the remarks have made her anxious about going to family events. She reported no violence, threats or damage, has had no contact with Brooke since, and does not fear for her safety. Police gave Quinn information on support services and on applying for an FVRO.';
+    Object.assign(T.risk, { fa: 'no' });
+    Object.assign(T.act, { reasons: 'Quinn stated that she will apply to the court in person for an FVRO', rptNo: true });
+  } },
+  { id: 'ex13', name: 'Partner, assault and criminal damage, approved s 62B entry, telephone application', expect: 'fvir', show: 'two offences, s 62B entry approved by a senior officer, and a telephone application to a magistrate.', load() {
+    Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'partner', offence: 'yes', safety: 'yes', act62C: 'tel', entryMode: 'approved' });
+    S.entryAct = { roa: true }; S.entry = { roa62B: true };
+    S.fv = { a: true }; S.fvx = { assault: true, property: true }; S.trig = { offence: true, safety: true }; S.ftr = { none: true }; S.po30b = { a: true, b: true, e: true };
+    exOff('cc313'); exOff('cc444', 'b');
+    T.addr = '13 Sample Track, Example WA'; T.cadText = 'Neighbour reports yelling and glass breaking';
+    T.people = [exP('Kelly', 'Sample', '1991-08-14', 'victim'), exP('Blair', 'Sample', '1990-12-03', 'other')];
+    T.relD = 'Kelly and Blair have been in a de facto relationship for 5 years and live together with no children';
+    T.fvir = { obs: 'Kelly had a red mark on her left forearm. A mobile phone with a smashed screen was on the lounge room floor', wit: 'The neighbour stated that she heard yelling and glass breaking for about 10 minutes' };
+    T.narrative = 'No one answered the door and police could hear yelling inside. Kelly stated that Blair grabbed her forearm during an argument, then took her phone and threw it at the wall. Blair admitted breaking the phone but denied touching Kelly. Blair was arrested.';
+    Object.assign(T.risk, { fa: 'no' });
+    Object.assign(T.act, { entrySO: 'Sergeant Example, regimental number #####', poNotes: 'Made by telephone because the court was closed and Kelly needed protection tonight', rptNo: true, advice: 'Kelly was told how the telephone application works' });
+    exFvi('yes', 'Blair grabbed Kelly by the forearm', { ever: { 2: 'Grabbed by the arm once before' }, cc: { 0: 'Took Kelly\'s phone during the argument' }, risk: { 2: 'Blair had been drinking' }, fear: { 2: 'Kelly fears Blair will hurt her again' } });
+  } },
+  { id: 'ex14', name: 'Father and adult son, criminal damage, no order made (written reasons)', expect: 'ir', show: 'an IR with written reasons, in the Actions and referrals step.', load() {
+    Object.assign(S, { incident: 'other', relCat: 'ext', rel: 'adultchild', offence: 'yes', safety: 'no', act62C: 'reasons' });
+    S.fvx = { property: true }; S.trig = { offence: true }; S.ftr = { none: true }; S.po30b = { a: true, e: true, g: true };
+    Object.assign(T.leg.a30, { a1: true, n: true });
+    exOff('cc444', 'b');
+    T.addr = '14 Example Crescent, Example WA'; T.cadText = 'Caller reports his adult son has damaged a door';
+    T.people = [exP('Ray', 'Example', '1970-07-11', 'victim'), exP('Cody', 'Example', '2003-02-25', 'other')];
+    T.relD = 'Ray is Cody\'s father. Cody lives with Ray and works away for 2 weeks at a time';
+    T.narrative = 'Ray stated that Cody kicked a hole in the laundry door during an argument about board money. Ray stated that Cody has not done this before and he does not fear him. Cody admitted kicking the door and said he would pay for it. Police saw a hole in the lower panel of the door.';
+    Object.assign(T.risk, { fa: 'no' });
+    Object.assign(T.act, { reasons: 'Ray did not want an order. Cody agreed to stay with a friend until his next swing', rptNo: true, advice: 'Ray was told how to apply for an FVRO' });
+  } },
+  { id: 'ex15', name: 'Adult siblings, breach of police order and a threat, child exposed', expect: 'fvir', show: 'why a second offence matters. Example 5 is a breach of police order only, so it stays an IR. Here the threat and the exposed child need an FVIR.', load() {
+    Object.assign(S, { relCat: 'ext', rel: 'sibling' }); exIncident('po'); S.ftr = { child: true };
+    S.offences[0].agg['61-4'] = true; exOff('cc338B', 'other');
+    T.addr = '15 Sample Loop, Example WA'; T.cadText = 'Caller reports his brother is at the door making threats; police order in place';
+    T.people = [exP('Nick', 'Test', '1988-05-05', 'victim'), exP('Shane', 'Test', '1991-11-19', 'other'), exP('Ella', 'Test', '2016-08-08', 'child', { rel: 'daughter of Nick', present: 'yes' })];
+    T.relD = 'Nick and Shane are adult brothers. Shane was living with Nick until a police order was served on him yesterday';
+    T.fvir = { obs: 'Shane was on the front lawn when police arrived. Ella was crying in the lounge room', wit: '' };
+    T.narrative = 'Nick stated that Shane came to the front door and yelled that he would break Nick\'s arm if he did not hand over his tools. Ella was standing behind Nick and heard this. Shane stated that he only wanted his tools. Shane was arrested.';
+    Object.assign(T.risk, { kidsD: 'Ella was standing behind Nick and heard the threat', fa: 'no' });
+    T.act.boNum = '######'; Object.assign(T.act.br, { c2: true, c2addr: '15 Sample Loop, Example WA', c2m: '100' });
+    Object.assign(T.act, { rptNo: true, crisis: true, advice: 'Nick was told how to apply for an FVRO' });
+    exFvi('yes', 'Shane threatened to break Nick\'s arm', { ever: { 0: 'Police order issued yesterday after an argument' }, risk: { 8: 'Two incidents in two days' }, fear: { 2: 'Nick fears Shane will hurt him', 3: 'Nick is worried Ella could be hurt' } });
   } }
 ];
 const EX_NAME = { cad: 'CAD write-off', fvir: 'FVIR', ir: 'IR' };
@@ -2896,7 +2973,7 @@ function loadExample(id) {
   const got = recKey(S), n = EXAMPLES.indexOf(ex) + 1;
   const ok = got === ex.expect;
   $('#exText').innerHTML = '<b>Example ' + n + ' loaded:</b> ' + esc(ex.name) + '. Expected: ' + esc(EX_NAME[ex.expect]) + (ex.ov ? ', overridden to ' + esc(EX_NAME[ex.ov]) : '') +
-    '. <span class="pill ' + (ok ? 'ok' : 'out') + ' ex-pill">' + (ok ? 'Matches' : 'Tool gives ' + esc(EX_NAME[got] || 'no outcome')) + '</span> Sample data only, not a real job.';
+    '. <span class="pill ' + (ok ? 'ok' : 'out') + ' ex-pill">' + (ok ? 'Matches' : 'Tool gives ' + esc(EX_NAME[got] || 'no outcome')) + '</span> Sample data only, not a real job.<span class="ex-show"><b>Shows:</b> ' + esc(ex.show) + '</span>';
   isExample = true; $('#exBanner').hidden = false;
   window.scrollTo({ top: 0, behavior: animOn() ? 'smooth' : 'auto' });
 }
@@ -2913,13 +2990,14 @@ document.addEventListener('click', e => {
   if (e.target.closest('#btnCopy')) { copySummary(); return; }
   if (e.target.closest('#btnTpl')) { openTpl(); return; }
 });
-$('#exSel').append(...EXAMPLES.map((x, i) => el('option', { value: x.id }, (i + 1) + '. ' + x.name + ' (' + EX_NAME[x.ov || x.expect] + ')')));
+['cad', 'ir', 'fvir'].forEach(k => $('#exSel').append(el('optgroup', { label: EX_NAME[k] }, EXAMPLES.map((x, i) => ((x.ov || x.expect) === k ? el('option', { value: x.id }, (i + 1) + '. ' + x.name) : null)).filter(Boolean))));
 $('#exSel').addEventListener('change', e => { const v = e.target.value; e.target.value = ''; if (v) loadExample(v); });
 $('#btnReset').addEventListener('click', reset);
 $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 31, d: '28/12/2026', items: ['6 new examples, 15 in total: written reasons in an FVIR and an IR, an alert that needs an FVIR, the s 20(1) urgency reason, a telephone application with approved s 62B entry, and a breach of police order with a second offence.', 'The Examples menu is grouped by report, and each example says what it shows.', 'FVIR and IR: when only a s 5A(2) example is ticked, the line now starts “Conduct reported or observed”.'] },
   { v: 30, d: '28/12/2026', items: ['FVIR and IR: when no police order or application is made, the Actions and referrals step now has the same ss 5A, 30A and 30B tick boxes as the CAD write-off.', 'An alert or a declared SFVO warning by itself no longer hides the s 5A reasons.'] },
   { v: 29, d: '28/12/2026', items: ['The s 30B matters are asked for once. The main screen shows them only when a police order, telephone application or FVRO application is selected. For a CAD write-off, they sit in the template.'] },
   { v: 28, d: '28/12/2026', items: ['“Not applicable” added to the s 5A conduct question, for when no conduct is reported or observed.', 'Ticking it clears any s 5A conduct and s 62A triggers, and ticks the two s 5A reasons in the CAD write-off.'] },
