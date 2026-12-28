@@ -1814,6 +1814,8 @@ const T0 = () => ({
   fvir: { obs: '', wit: '' },
   people: [blankPerson('victim'), blankPerson('other')],
   narrative: '',
+  /* CAD write-off: ticked reasons under s 5A and s 30A. s 30B ticks live in S.po30b, shared with the checklist */
+  leg: { a5: { a: false, b: false, p: false, ch: false }, a30: { a1: false, a2: false, b1: false, b2: false, n: false } },
   risk: { kidsD: '', fa: '', faOther: '', faLic: '', faD: '', faSz: '', faAuth: { b62: false, e62: false, s14: false, fa346: false, oth: false }, faGr: { a: false, b: false, c: false, d: false }, fa347: false, faOthT: '', faFrom: '', faItems: '', faTold: false, faRcpt: false, faRcptNo: '', faIr: '', faNoWhy: '' },
   act: { entrySO: '', entryWhy: '', entrySO133: '', boNum: '', br: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, c5: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, poNum: '', poHrs: '72', poInc: false, poSrvDate: '', poSrvTime: '', rptNo: false, crisis: false, r: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, c5: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, reasons: '', poNotes: '', advice: '', other: '' },
   fvi: fviBlank(),
@@ -2101,16 +2103,95 @@ function paneNarr() {
     fld('Details of incident', 'narrative', { area: true, rows: 14, req: true, hint: 'Third person. Refer to people by first name. Cover what was reported, what police saw and heard, and what each person said.' });
 }
 /* CAD write-off: three headings only. The CAD job itself already holds the location and the CAD text. */
-const cadReason = () => (poIssued(S) ? 'Not applicable. A police order was issued.' : reasonText());
+/* CAD write-off reasons, Restraining Orders Act 1997.
+   s 5A decides whether there was family violence; s 30A sets the grounds for a police order; s 30B lists matters to consider.
+   s 5A reasons are only offered when nothing recorded in the checklist points to family violence, so the text can't contradict it. */
+const LEG_5A = [
+  { v: 'a', label: 'No violence, or threat of violence, towards a family member', ref: 's 5A(1)(a)' },
+  { v: 'b', label: 'No behaviour that coerced or controlled a family member, or caused them to be fearful', ref: 's 5A(1)(b)' },
+  { v: 'p', label: 'No pattern of that behaviour, taking the acts together and the relationship as a whole', ref: 's 5A(1A)' },
+  { v: 'ch', label: 'No child exposed to family violence', ref: 's 5A(2)(l)' }
+];
+const LEG_30A = [
+  { v: 'a1', label: 'No reasonable belief that a person committed family violence and is likely to again', ref: 's 30A(1)(a)(i)' },
+  { v: 'a2', label: 'No reasonable belief that a child was exposed to family violence and is likely to be again', ref: 's 30A(1)(a)(ii)' },
+  { v: 'b1', label: 'No reasonable grounds, for police or anyone else, to apprehend that family violence will be committed', ref: 's 30A(1)(b)(i)' },
+  { v: 'b2', label: 'No reasonable grounds, for police or anyone else, to apprehend that a child will be exposed to family violence', ref: 's 30A(1)(b)(ii)' },
+  { v: 'n', label: 'A police order is not necessary to ensure a person’s safety', ref: 's 30A(1)' }
+];
+const LEG_30B = { a: 'the need to protect a person from family violence', b: 'the need to prevent behaviour that could reasonably make a person fear family violence', c: 'the wellbeing of children', e: 'the accommodation needs of the people involved', f: 'the hardship an order may cause', g: 'any similar behaviour by the people involved', h: 'other matters police considered relevant' };
+const legFv = s => fvInd(s) || any(s.trig) || offYes(s) || isBreach(s) || ftrAny(s);
+const legShow = () => fam(S) && !poIssued(S);
+const leg5A = () => legShow() && !legFv(S);
+const listAnd = (a, sep) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + sep + a[a.length - 1]);
+function legLines() {
+  if (!legShow()) return [];
+  const A = T.leg.a5, G = T.leg.a30, L = [];
+  if (leg5A()) {
+    const f = [];
+    if (A.a) f.push('no violence or threat of violence');
+    if (A.ch) f.push('no child exposed to family violence');
+    if (A.p) f.push('no ' + (A.b ? 'behaviour or ' : '') + 'pattern of behaviour that coerced, controlled or caused fear, taking the acts together and the relationship as a whole');
+    else if (A.b) f.push('no behaviour that coerced, controlled or caused fear');
+    if (f.length) L.push('s 5A: Police identified ' + listAnd(f, ', and ') + '.');
+  }
+  const g = [], bel = [], app = [];
+  if (G.a1) bel.push(legFv(S) ? 'that family violence is likely to be committed again' : 'that family violence was committed and is likely to be committed again');
+  if (G.a2) bel.push('that a child was exposed to family violence and is likely to be exposed again');
+  if (G.b1) app.push('that family violence will be committed');
+  if (G.b2) app.push('that a child will be exposed to family violence');
+  if (bel.length) g.push('Police held no reasonable belief ' + bel.join(', or ') + '.');
+  if (app.length) g.push('Police identified no reasonable grounds, for police or anyone else, to apprehend ' + app.join(', or ') + '.');
+  if (G.n) g.push('A police order was not necessary to ensure the safety of any person.');
+  if (g.length) L.push('s 30A: ' + g.join(' '));
+  const m = PO_30B.filter(x => S.po30b[x.v]).map(x => LEG_30B[x.v]);
+  if (m.length) L.push('s 30B: Police considered ' + listAnd(m, m.length > 2 ? ', and ' : ' and ') + '.');
+  return L;
+}
+/* further detail typed by the officer; the standard line prints by itself, so drop a typed copy of it */
+function cadExtra() {
+  let x = T.act.reasons.trim();
+  if (S.safety === 'no' && x.startsWith(STD_REASON())) x = x.slice(STD_REASON().length).trim();
+  return x;
+}
+const cadExtraReq = () => S.safety === 'yes' || !fam(S);
+const cadReason = () => (poIssued(S) ? 'Not applicable. A police order was issued.' :
+  [S.safety === 'no' ? STD_REASON() : '', ...legLines(), sentence(cadExtra())].filter(Boolean).join('\n'));
+/* An order needs a ground in s 30A(1)(a) or (b) and must be necessary, so ruling out one ground alone does not rule out the order. Family violence is (1)(a) or (1)(b), so both must be ruled out. */
+function legMissing() {
+  const m = [], A = T.leg.a5, G = T.leg.a30;
+  if (poIssued(S)) return m;
+  if (leg5A() && !(A.a && A.b)) m.push('s 5A reasons: tick (1)(a) and (1)(b)');
+  if (legShow() && !(G.n || (G.a1 && G.a2 && G.b1 && G.b2))) m.push('s 30A reasons: tick “not necessary” or all four grounds');
+  if (cadExtraReq() && !cadExtra()) m.push('Reason why police order not issued' + (fam(S) ? ': further detail' : ''));
+  return m;
+}
+const legRow = (id, attr, x, on) => '<label class="chk-line" for="' + id + '"><input type="checkbox" id="' + id + '" ' + attr + (on ? ' checked' : '') + '><span>' + esc(x.label) + ' <span class="ref">' + esc(x.ref) + '</span></span></label>';
+function legPane() {
+  if (poIssued(S)) return '<div class="ro">The checklist records a police order as issued, so no reason is needed.</div>';
+  const req = ' <span class="req" aria-hidden="true">*</span>';
+  const set = (legend, hint, rows) => '<fieldset class="fld leg"><legend class="l">' + legend + '</legend><span class="h">' + hint + '</span><div class="chk-list">' + rows + '</div></fieldset>';
+  let h = '<h4 class="fa-h">Reason why police order not issued</h4>';
+  if (S.safety === 'no') h += '<div class="ro">Prints first: ' + esc(STD_REASON()) + '</div>';
+  if (S.safety === 'yes') h += '<div class="ro"><b>The checklist records safety concerns as held.</b> Explain under Further detail why police did not issue an order.</div>';
+  if (legShow()) {
+    if (leg5A()) h += set('s 5A: not family violence' + req, 'Family violence is either (1)(a) or (1)(b), so tick both to rule it out. If any of this did occur, tick it in the checklist instead.',
+      LEG_5A.map(x => legRow('leg5-' + x.v, 'data-bind="leg.a5.' + x.v + '"', x, T.leg.a5[x.v])).join(''));
+    else h += '<div class="ro">The checklist records family violence conduct, a trigger or an offence, so the s 5A reasons are not offered. Rely on s 30A and s 30B.</div>';
+    h += set('s 30A: grounds for a police order not met' + req, 'An order needs one of these four grounds and must be necessary for a person’s safety. Tick the last box, or all four grounds, to rule it out.',
+      LEG_30A.map(x => legRow('leg30-' + x.v, 'data-bind="leg.a30.' + x.v + '"', x, T.leg.a30[x.v])).join(''));
+    h += set('s 30B: matters considered', 'Tick each matter police considered. Ticks are shared with the checklist.',
+      PO_30B.map(x => legRow('leg30b-' + x.v, 'data-s30b="' + x.v + '"', x, S.po30b[x.v])).join(''));
+  }
+  return h + fld(legShow() ? 'Further detail' : 'Reason', 'act.reasons', { area: true, rows: 3, req: cadExtraReq(), hint: legShow() ? 'Prints after the ticked reasons.' + (cadExtraReq() ? '' : ' Optional.') : 'Why police did not issue a police order.' });
+}
 function paneCad() {
   const names = T.people.filter(x => x.first.trim()).map(x => '<span class="chip-n">' + esc(x.first.trim()) + '</span>').join('');
   return '<h3>Narrative</h3>' +
     fld('Describe the relationship', 'relD', { area: true, rows: 3, req: true, hint: 'How long together, living arrangements, and what the relationship is like.' }) +
     (names ? '<div class="chips">Names: ' + names + '</div>' : '') +
     fld('Incident details', 'narrative', { area: true, rows: 12, req: true, hint: 'Third person, first names. Cover what was reported, what police saw and heard, what each person said, and the actions police took.' }) +
-    (poIssued(S) ? '<div class="ro">The checklist records a police order as issued, so no reason is needed.</div>' :
-      fld('Reason why police order not issued', 'act.reasons', { area: true, rows: 3, req: S.safety !== 'no', hint: 'No safety concerns is the primary reason for not issuing a police order.' + (S.safety === 'no' ? ' Leave blank to use the standard wording.' : '') }) +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm" type="button" data-stdreason="1">Insert standard wording</button><span class="out-hint">No safety concerns held for &lt;victim name&gt; and/or children.</span></div>');
+    legPane();
 }
 function paneFvi() {
   const F = T.fvi;
@@ -2201,7 +2282,7 @@ function missingList() {
     }
     if (!T.relD.trim()) m.push('Relationship description');
     if (!T.narrative.trim()) m.push('Incident details');
-    if (!cadReason()) m.push('Reason why police order not issued');
+    m.push(...legMissing());
     return m;
   }
   if (S.entry.roa62B && S.entryMode === 'approved' && !T.act.entrySO.trim()) m.push('s 62B approving senior officer');
@@ -2247,7 +2328,7 @@ const fviText = () => { const L = fviLines(); return 'FV INFORMATION:\n' + (L.le
 /* which template step a missing item belongs to ('' = back on the checklist) */
 function missStep(t) {
   if (/^(A person|Victim:|Other party:|Child\(ren\))/.test(t)) return 'Persons';
-  if (/^(Incident location|Incident details|Reason for attending|Reason why police order|Relationship description|Observations|Information received|Details of incident)/.test(t)) return 'Narrative';
+  if (/^(Incident location|Incident details|Reason for attending|Reason why police order|s 5A reasons|s 30A reasons|Relationship description|Observations|Information received|Details of incident)/.test(t)) return 'Narrative';
   if (/^FV information/.test(t)) return tMode === 'fvi' ? '1-9\'s' : 'FV information';
   if (/^Firearms/.test(t)) return 'Firearms';
   if (/^(s 62B|s 133|FVRO number|Breached police order|Reason an FVRO|Police |Restraint|Condition)/.test(t)) return 'Actions and referrals';
@@ -2518,6 +2599,7 @@ $('#tplBody').addEventListener('input', e => {
     else { G.sel[i] = el.checked; if (el.checked) G.none = false; }
     renderTpl(el.id, true); return;
   }
+  const m30 = el.getAttribute('data-s30b'); if (m30) { S.po30b[m30] = el.checked; clearExampleFlag(); update(); return; }
   const sb = el.getAttribute('data-sbind'); if (sb) { S[sb] = el.value; clearExampleFlag(); update(); return; }
   const b = el.getAttribute('data-bind'); if (!b) return;
   if (el.type === 'checkbox') { setPath(b, el.checked); const row = el.closest('.rrow'); if (row) row.classList.toggle('on', el.checked); if (el.hasAttribute('data-rr')) renderTpl(el.id, true); return; }
@@ -2626,7 +2708,8 @@ const EXAMPLES = [
     exFvi('no', '', { cc: { 2: 'Casey has made repeated derogatory remarks towards Jordan over recent weeks', 4: 'Casey has stopped Jordan from visiting family' }, fear: { 2: 'Jordan stated being fearful of Casey' } });
   } },
   { id: 'ex2', name: 'Married couple, verbal argument, no safety concerns', expect: 'cad', load() {
-    Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'partner', offence: 'no', safety: 'no', act62C: 'reasons' }); S.ftr = { none: true };
+    Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'partner', offence: 'no', safety: 'no', act62C: 'reasons' }); S.ftr = { none: true }; S.po30b = { a: true, b: true };
+    Object.assign(T.leg.a5, { a: true, b: true }); Object.assign(T.leg.a30, { a1: true, b1: true, n: true });
     T.addr = '2 Sample Road, Example WA'; T.cadText = 'Neighbour reports yelling from the house next door';
     T.people = [exP('Alex', 'Test', '1992-04-11', 'victim'), exP('Sam', 'Test', '1990-09-23', 'other')];
     T.relD = 'Alex and Sam have been married for 4 years and live together with no children. Both describe the relationship as generally good, with no previous family violence reported';
@@ -2754,6 +2837,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 24, d: '28/12/2026', items: ['CAD write-off: tick boxes for the reason no police order was issued, under ss 5A, 30A and 30B of the Restraining Orders Act 1997. Each section prints as one line.', 'The s 5A reasons are hidden when the checklist records family violence conduct, a trigger or an offence.', 'The standard “No safety concerns” line prints by itself, and a Further detail box covers anything else.'] },
   { v: 23, d: '28/12/2026', items: ['Simpler CAD write-off: three headings only (PERSONS INVOLVED & RELATIONSHIP, INCIDENT DETAILS, REASON WHY POLICE ORDER NOT ISSUED).', 'Its template now has three steps. The Firearms and Actions steps, the location box and the CAD text box stay in the FVIR and IR.'] },
   { v: 22, d: '28/12/2026', items: ['Number formats shown in the boxes and examples: firearms licence ####### (7 digits), FVRO ###/#### and property receipt ######.'] },
   { v: 21, d: '28/12/2026', items: ['Police order number boxes take 6 digits, and the examples show ###### in place of a made-up number.'] },
