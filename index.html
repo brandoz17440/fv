@@ -1684,7 +1684,8 @@ function forkSvg(big) {
 }
 /* The FV Pathway screen in OneForce Core: its questions, word for word and in its order, answered from the checklist.
    Selecting Yes for an offence brings up the breach question. Yes to that removes the police order question; No brings it back.
-   Selecting No to "Proceed" on a CAD write-off changes the Recommended Outcome to Incident Report (Family Violence).
+   "Proceed" is asked for a CAD write-off and for a breach of police order only (FVIR or IR), and never for a plain FVIR. It has not been seen for
+   an IR with another offence or a police order, so that row says so. No on a CAD write-off changes the outcome to Incident Report (Family Violence).
    A breach incident skips the s 62C step here, so its police order answer covers a new order made at this incident. */
 function oneForce(s) {
   const yn2 = x => (x == null ? null : x ? 'Yes' : 'No');
@@ -1699,8 +1700,9 @@ function oneForce(s) {
     n: isBreach(s) ? 'Select Yes if police made a new order at this incident.' : '' });
   const k = recKey(s), diff = ovr && s.ov.to && s.ov.to !== k, FV = 'Incident Report (Family Violence)';
   if (k) R.push({ q: 'Recommended Outcome should show', out: k === 'cad' ? 'Suitable for CAD Write Off' : outcome(s).sub });
+  if (k === 'fvir' && !bpoOnly(s)) { if (diff) R.push({ q: 'Your override is ' + OV_NAME[s.ov.to], out: 'OneForce Core gives no option to change this outcome' }); return R; }
   R.push({ q: 'Proceed with the recommended outcome?', a: !ovr ? 'Yes' : !s.ov.to ? null : diff ? 'No' : 'Yes',
-    n: !diff ? '' : 'Your override is ' + OV_NAME[s.ov.to] + '.' + (k !== 'cad' ? ' Check the outcome OneForce Core shows after you select No.' : s.ov.to === 'ir' ? ' OneForce Core changes the outcome to an FVIR here, not an IR.' : '') });
+    n: [k === 'ir' && !bpoOnly(s) ? 'Only if OneForce Core shows this question.' : '', !diff ? '' : 'Your override is ' + OV_NAME[s.ov.to] + '.' + (k !== 'cad' ? ' Check the outcome OneForce Core shows after you select No.' : s.ov.to === 'ir' ? ' OneForce Core changes the outcome to an FVIR here, not an IR.' : '')].filter(Boolean).join(' ') });
   if (diff && k === 'cad') R.push({ q: 'Recommended Outcome should change to', out: FV });
   return R;
 }
@@ -3039,6 +3041,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 35, d: '28/12/2026', items: ['“Select in OneForce Core”: removed the Proceed question where OneForce recommends Incident Report (Family Violence), because OneForce does not ask it there. If an officer overrides that outcome, the list says OneForce gives no option to change it.'] },
   { v: 34, d: '28/12/2026', items: ['“Select in OneForce Core”: a CAD write-off now shows the outcome to expect, “Suitable for CAD Write Off”. When an officer overrides it to an FVIR, the list shows what OneForce changes to after No.', 'The police order question is confirmed for offences other than a breach of police order only, so its “only if shown” note is gone.'] },
   { v: 33, d: '28/12/2026', items: ['“Select in OneForce Core” now follows OneForce when an offence is recorded: the Breach Police Order question takes the place of the police order question.', 'It also shows the Recommended Outcome to expect, and whether to proceed with it. For an officer override, that answer is No.'] },
   { v: 32, d: '28/12/2026', items: ['“Select in OneForce Core” added to the outcome card. It gives the Yes or No for each question on the OneForce FV Pathway screen.', 'Pressing Done at the end of a template now goes to that list.'] },
