@@ -888,7 +888,14 @@ function recOf(s) {
   return null;
 }
 const P = s => recOf(s);
-const fvInd = s => any(s.fv) || any(s.fvx);
+const fvInd = s => !!(s.fv.a || s.fv.b) || any(s.fvx);
+/* s 5A "Not applicable" can't sit beside s 5A conduct or a s 62A trigger. Ticking it is the finding that neither (1)(a) nor (1)(b) applies,
+   so it also ticks both in the CAD write-off reasons; taking it off clears them. */
+function fvNa(s, on) {
+  if (on) { s.fv = { na: true }; s.fvx = {}; s.trig = {}; }
+  else s.fv.na = false;
+  T.leg.a5.a = T.leg.a5.b = on;
+}
 const trig62A = s => any(s.trig) || offYes(s) || s.safety === 'yes';
 
 /* ---------- option data ---------- */
@@ -1091,9 +1098,11 @@ const QDEF = {
     hint: 'Tick all that apply. Several acts count together when, taken as a whole, they coerce, control or cause fear (s 5A(1A)).',
     opts: [
       { v: 'a', label: 'Violence, or a threat of violence, towards the family member', ref: 's 5A(1)(a)' },
-      { v: 'b', label: 'Behaviour that coerces or controls the family member, or causes them to be fearful', ref: 's 5A(1)(b)' }
-    ], more: 'fvx' },
+      { v: 'b', label: 'Behaviour that coerces or controls the family member, or causes them to be fearful', ref: 's 5A(1)(b)' },
+      { v: 'na', label: 'Not applicable', hint: 'No s 5A conduct reported or observed' }
+    ], more: 'fvx', after: (s, v) => { if (v === 'na') fvNa(s, !!s.fv.na); else if (s.fv[v] && s.fv.na) fvNa(s, false); } },
   fvx: { kind: 'check', title: 's 5A(2) examples observed (optional)',
+    after: (s, v) => { if (s.fvx[v] && s.fv.na) fvNa(s, false); },
     opts: [
       { v: 'assault', label: 'Assault', ref: '(a)' },
       { v: 'sexual', label: 'Sexual assault or sexually abusive behaviour', ref: '(b)' },
@@ -1110,6 +1119,7 @@ const QDEF = {
     ] },
   trig: { kind: 'check', node: 'proc', title: 'Investigation triggers', ref: 's 62A', show: s => fam(s) && !isBreach(s),
     hint: 'Either trigger requires a police officer to investigate.',
+    after: (s, v) => { if (s.trig[v] && s.fv.na) fvNa(s, false); },
     opts: [
       { v: 'offence', label: 'Suspected family violence that is a criminal offence', ref: 's 62A(a)' },
       { v: 'safety', label: "Family violence that has put a person's safety at risk", ref: 's 62A(b)' }
@@ -1186,7 +1196,7 @@ const LANES = [
     { t: 'q', id: 'relCat' },
     { t: 'q', id: 'rel' },
     { t: 'group', show: inScope, rows: [
-      { t: 'fold', id: 'fvc', title: 'Conduct and investigation triggers', show: s => fam(s) && !isBreach(s), sum: s => { const a = [...QDEF.fv.opts.filter(x => s.fv[x.v]).map(x => x.ref), any(s.fvx) ? 's 5A(2) examples' : null, ...QDEF.trig.opts.filter(x => s.trig[x.v]).map(x => x.ref)].filter(Boolean); return a.length ? a.join(', ') : 's 5A, 62A. None ticked.'; }, rows: [
+      { t: 'fold', id: 'fvc', title: 'Conduct and investigation triggers', show: s => fam(s) && !isBreach(s), sum: s => { const a = [s.fv.na ? 's 5A not applicable' : null, ...QDEF.fv.opts.filter(x => s.fv[x.v]).map(x => x.ref), any(s.fvx) ? 's 5A(2) examples' : null, ...QDEF.trig.opts.filter(x => s.trig[x.v]).map(x => x.ref)].filter(Boolean); return a.length ? a.join(', ') : 's 5A, 62A. None ticked.'; }, rows: [
         { t: 'q', id: 'fv' },
         { t: 'q', id: 'trig' }
       ] },
@@ -1511,6 +1521,10 @@ function flags(s) {
   } else if (fvInd(s)) {
     const paras = [s.fv.a ? '(1)(a)' : null, s.fv.b ? '(1)(b)' : null, any(s.fvx) ? '(2) examples' : null].filter(Boolean).join(', ');
     f('ok', 'Family violence indicated', 's 5A' + paras);
+  } else if (s.fv.na) {
+    const cl = [offYes(s) ? 'an offence' : null, s.act62C && s.act62C !== 'reasons' ? ACT_SHORT[s.act62C] : null, s.ftr.elder ? 'elder abuse' : null, s.ftr.hbv ? 'honour based violence' : null, s.ftr.child ? 'a child exposed to family violence' : null].filter(Boolean);
+    if (cl.length) f('warn', 'Section 5A is marked not applicable, but the checklist also records: ' + cl.join('; ') + '. Check the s 5A answer.', 's 5A');
+    else f('ok', 'Section 5A not applicable: no conduct reported or observed', 's 5A');
   } else f('warn', 'No s 5A conduct ticked. Police orders and the s 62A duty depend on family violence.', 's 5A, 30A, 62A');
 
   if (offYes(s)) {
@@ -1828,12 +1842,13 @@ function summary() {
     W.forEach(w => { L.push(++i + '. ' + w); if (/^Offence recorded/.test(w)) L.push(...offs); });
   } else { L.push('WHY'); W.forEach((w, i) => L.push((i + 1) + '. ' + w)); }
   if (fam(s) && !isBreach(s)) {
-    const fv = QDEF.fv.opts.filter(x => s.fv[x.v]).map(x => '- ' + FV_SHORT[x.v]);
+    const fv = QDEF.fv.opts.filter(x => s.fv[x.v] && FV_SHORT[x.v]).map(x => '- ' + FV_SHORT[x.v]);
     const ex = QDEF.fvx.opts.filter(x => s.fvx[x.v]).map(x => x.label);
     if (ex.length) fv.push('- ' + ex.map((x, j) => (j ? lc(x) : x)).join('; '));
     const tr = QDEF.trig.opts.filter(x => s.trig[x.v]).map(x => TRIG_SHORT[x.v]);
     if (tr.length) fv.push('- s 62A: ' + tr.join('; '));
     if (fv.length) L.push('', 'FAMILY VIOLENCE IDENTIFIED (s 5A)', ...fv);
+    else if (s.fv.na) L.push('', 'FAMILY VIOLENCE (s 5A)', '- Not applicable: no conduct reported or observed');
   }
   if (s62Show(s)) {
     const m = PO_30B.filter(x => s.po30b[x.v]).map(x => '- ' + PO30B_SHORT[x.v]);
@@ -2236,7 +2251,7 @@ function legPane() {
   if (S.safety === 'no') h += '<div class="ro">Prints first: ' + esc(STD_REASON()) + '</div>';
   if (S.safety === 'yes') h += '<div class="ro"><b>The checklist records safety concerns as held.</b> Explain under Further detail why police did not issue an order.</div>';
   if (legShow()) {
-    if (leg5A()) h += set('s 5A: not family violence' + req, 'Family violence is either (1)(a) or (1)(b), so tick both to rule it out. If any of this did occur, tick it in the checklist instead.',
+    if (leg5A()) h += set('s 5A: not family violence' + req, 'Family violence is either (1)(a) or (1)(b), so tick both to rule it out. If any of this did occur, tick it in the checklist instead.' + (S.fv.na && T.leg.a5.a && T.leg.a5.b ? ' Both are ticked because the checklist marks s 5A as not applicable.' : ''),
       LEG_5A.map(x => legRow('leg5-' + x.v, 'data-bind="leg.a5.' + x.v + '"', x, T.leg.a5[x.v])).join(''));
     else h += '<div class="ro">The checklist records family violence conduct, a trigger or an offence, so the s 5A reasons are not offered. Rely on s 30A and s 30B.</div>';
     h += set('s 30A: grounds for a police order not met' + req, 'An order needs one of the first four grounds, must be necessary for a person’s safety, and must meet the s 20(1) urgency criteria. Tick either of the last two boxes, or all four grounds, to rule it out.',
@@ -2463,7 +2478,7 @@ function relLines(s) {
   if (s.ftr.hbv) L.push('Honour based violence identified.');
   if (s.ftr.alert) L.push('An alert states an FVIR is required.');
   if (s.ftr.sfvo) L.push('Declared SFVO warning.');
-  const conduct = QDEF.fv.opts.filter(x => s.fv[x.v]).map(x => lc(x.label) + ' (' + sref(x.ref, 'ROA') + ')');
+  const conduct = QDEF.fv.opts.filter(x => s.fv[x.v] && x.ref).map(x => lc(x.label) + ' (' + sref(x.ref, 'ROA') + ')');
   if (conduct.length) L.push('Conduct reported or observed: ' + conduct.join('; ') + '.');
   const ex = QDEF.fvx.opts.filter(x => s.fvx[x.v]).map(x => lc(x.label));
   if (ex.length) L.push('This included: ' + ex.join('; ') + '.');
@@ -2770,7 +2785,7 @@ const EXAMPLES = [
     exFvi('no', '', { cc: { 2: 'Casey has made repeated derogatory remarks towards Jordan over recent weeks', 4: 'Casey has stopped Jordan from visiting family' }, fear: { 2: 'Jordan stated being fearful of Casey' } });
   } },
   { id: 'ex2', name: 'Married couple, verbal argument, no safety concerns', expect: 'cad', load() {
-    Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'partner', offence: 'no', safety: 'no', act62C: 'reasons' }); S.ftr = { none: true }; S.po30b = { a: true, b: true };
+    Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'partner', offence: 'no', safety: 'no', act62C: 'reasons' }); S.fv = { na: true }; S.ftr = { none: true }; S.po30b = { a: true, b: true };
     Object.assign(T.leg.a5, { a: true, b: true }); Object.assign(T.leg.a30, { a1: true, b1: true, n: true });
     T.addr = '2 Sample Road, Example WA'; T.cadText = 'Neighbour reports yelling from the house next door';
     T.people = [exP('Alex', 'Test', '1992-04-11', 'victim'), exP('Sam', 'Test', '1990-09-23', 'other')];
@@ -2899,6 +2914,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 28, d: '28/12/2026', items: ['“Not applicable” added to the s 5A conduct question, for when no conduct is reported or observed.', 'Ticking it clears any s 5A conduct and s 62A triggers, and ticks the two s 5A reasons in the CAD write-off.'] },
   { v: 27, d: '28/12/2026', items: ['The new icon now works inside the app. Its three branches (CAD write-off, IR, FVIR) sit on the outcome card and in the bottom bar, and the branch to the outcome lights up in gold.', 'The header shows the new icon.', 'With an officer override, the recommended branch stays dashed beside the one chosen.'] },
   { v: 26, d: '28/12/2026', items: ['New app icon: FV above one line that branches to three outcomes. If the old icon stays on your Home Screen, remove the app and add it again.'] },
   { v: 25, d: '28/12/2026', items: ['CAD write-off: new s 30A tick box for a case that does not meet the urgency criteria in s 20(1).', 'A red tab under it explains s 20 in brief.'] },
