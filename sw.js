@@ -1,5 +1,5 @@
 /* FV Pathway & Narrative Generator: offline cache for the app files only. No job data is stored. */
-const CACHE = 'fv-pathway-v26';
+const CACHE = 'fv-pathway-v27';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/fv-path-192.png', './icons/fv-path-512.png', './icons/fv-path-maskable-512.png', './icons/fv-path-180.png', './icons/fv-path-32.png', './fonts/atkinson-hyperlegible-next.woff2'];
 
 self.addEventListener('install', e => {

@@ -37,6 +37,7 @@
    - Solid accent colour means "press me" (buttons and dropdowns). A chosen answer is tinted, never solid.
    - Red outline means optional extras and definitions.
    - The line down the left is the pathway: a filled node is answered, a ringed node is next, a hollow node is waiting.
+   - Gold is the route taken. The app icon's three branches appear in the outcome card and the bottom bar, and the one reached lights up.
    - One typeface (Atkinson Hyperlegible Next), shipped with the app so it looks the same with no signal. */
 @font-face { font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("fonts/atkinson-hyperlegible-next.woff2") format("woff2"); }
 
@@ -54,6 +55,7 @@
   --navy: #2F4B6E;
   --navy-ink: #FFFFFF;
   --navy-soft: #E6EDF5;
+  --path: #E5BE45;  /* the route taken, as in the app icon */
   --dec: #FFF3C4;
   --dec-line: #B58900;
   --ip: #C73E3E;
@@ -154,7 +156,7 @@
   --bg: #070504; --surface: #120F0D; --surface-2: #1A1613; --line: #2B241F; --line-2: #54463B;
   --ink: #E2C9AA; --ink-2: #B9A086; --ink-3: #9F886E;
   --lane: #18120E; --lane-ink: #E2C9AA; --navy: #CF9248; --navy-ink: #170E05; --navy-soft: #2A1E11;
-  --dec: #2A2010; --dec-line: #8A6A2E; --ip: #DC6B50; --nip: #93A5A0; --com: #8E8174; --ov: #C98F3A;
+  --path: #CF9248; --dec: #2A2010; --dec-line: #8A6A2E; --ip: #DC6B50; --nip: #93A5A0; --com: #8E8174; --ov: #C98F3A;
   --ok: #7E9C63; --ok-soft: #1A1E12; --warn: #D3A045; --warn-soft: #241B0D; --out: #DB7A5F; --out-soft: #2C1711;
   --tip: #DB7A5F; --tip-soft: #20120D; --tip-hover: #2E1A13; --scrim: rgba(0, 0, 0, .7); --shadow: none; --lift: none;
 }
@@ -231,7 +233,9 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .top { background: var(--lane); color: var(--lane-ink); padding: calc(12px + env(safe-area-inset-top, 0px)) var(--pad) 14px; }
 .top-in { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.brand-mark { flex: none; width: 40px; height: 40px; }
+.brand-mark { flex: none; width: 44px; height: 46px; }
+.brand-mark .gold { stroke: var(--path); }
+.brand-mark .gold-f { fill: var(--path); }
 .brand h1 { margin: 0; font-size: 21px; font-weight: 750; line-height: 1.1; letter-spacing: -.01em; }
 .brand h1 small { display: block; margin-top: 2px; font-size: 14px; font-weight: 450; letter-spacing: 0; opacity: .85; }
 .top .btn, .tpl-head .btn { border-color: currentColor; background-color: transparent; }
@@ -372,6 +376,21 @@ details.more[open] > .opts { padding: 0; gap: 1px; background: var(--line); }
 .pill.warn { background: var(--warn); color: var(--surface); }
 .pill.apply { background: var(--navy-soft); color: var(--ink); }
 .out-top { padding: 18px var(--pad) 16px; }
+/* the app icon at work: one line branching to the three outcomes */
+.fork { --fk: color-mix(in srgb, var(--lane-ink) 50%, var(--lane)); background: var(--lane); color: var(--lane-ink); }
+.fork svg { display: block; width: 100%; max-width: 400px; margin-inline: auto; }
+.fork :is(path, circle) { fill: none; stroke: var(--fk); stroke-linecap: round; stroke-linejoin: round; }
+.fork .lit { stroke: var(--path); }
+.fork circle.lit { fill: var(--path); }
+.fork .rec { stroke: var(--path); stroke-dasharray: 5 7; }
+.fork .tick { stroke: var(--lane); }
+.fork text { fill: color-mix(in srgb, var(--lane-ink) 78%, var(--lane)); font: 500 14px var(--f-body); text-anchor: middle; }
+.fork text.on { fill: var(--lane-ink); font-weight: 750; }
+.fork text.sub { font-size: 12.5px; font-weight: 450; }
+.out.final > #ocTop > .fork { border-bottom: 1px solid var(--line); }
+.dock .fork { flex: none; width: 46px; height: 46px; overflow: hidden; border-radius: 12px; }
+:root[data-contrast="high"] .fork { --fk: var(--lane-ink); }
+:root[data-contrast="high"] .fork text { fill: var(--lane-ink); }
 .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
 .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--com); flex: none; }
 .dot.ip { background: var(--ip); }
@@ -420,7 +439,8 @@ details.more[open] > .opts { padding: 0; gap: 1px; background: var(--line); }
 
 /* ---------- Outcome dock (phone) ---------- */
 .dock { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 10px var(--pad) calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -10px 28px -14px rgba(19, 32, 44, .35); }
-.dock-t { flex: 1; min-width: 0; min-height: 46px; padding: 0; border: 0; background: none; text-align: left; display: grid; align-content: center; }
+.dock-t { flex: 1; min-width: 0; min-height: 46px; padding: 0; border: 0; background: none; text-align: left; display: flex; align-items: center; gap: 11px; }
+.dock-x { flex: 1; min-width: 0; display: grid; }
 .dock-l { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.35; color: var(--ink-2); }
 .dock-l .pill { font-size: 12.5px; padding: 0 7px; }
 .dock-v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 700; line-height: 1.3; }
@@ -602,7 +622,6 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 :root[data-view="night"]:not([data-contrast="high"]) :is(.btn.primary, .set-seg label:has(input:checked)) { background: #4A3015; border-color: #7A5527; color: #F0D0A2; }
 :root[data-view="night"]:not([data-contrast="high"]) :is(details.fold, details.src, details.off-wd, details.chk-more, details.rt-det) > summary { --pm: #1B1108; --pd: #CF9248; background: #3A2712; border-color: #6B4B24; color: #F0D0A2; }
 :root[data-view="night"] .set-row input:not(:checked)::after { background: var(--ink-2); }
-:root[data-view="night"] .brand-mark { opacity: .72; }
 
 /* view picker */
 .views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -653,6 +672,9 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 :root[data-anim="on"] #lanes .q, :root[data-anim="on"] #lanes .step { animation: fvIn .28s ease-out; }
 /* outcome, dock and copy */
 :root[data-anim="on"] .out-top.fv-flash, :root[data-anim="on"] .dock.fv-flash { animation: fvFlash .9s ease-out; }
+:root[data-anim="on"] .fork.draw path.lit:not(.tick) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fvDraw .55s .1s ease-out forwards; }
+:root[data-anim="on"] .fork.draw circle.lit { transform-box: fill-box; transform-origin: center; animation: fvPop .3s .55s ease-out backwards; }
+:root[data-anim="on"] .fork.draw .tick { animation: fvIn .2s .75s ease-out backwards; }
 :root[data-anim="on"] .dock { transition: transform .22s ease, visibility .22s; }
 :root[data-anim="on"] .btn.is-copied { animation: fvBtn .3s ease-out; }
 :root[data-anim="on"] .btn.is-copied .ck path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: fvDraw .35s .05s ease-out forwards; }
@@ -670,7 +692,7 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 <header class="top">
   <div class="top-in">
     <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2.5 37.5 20 20 37.5 2.5 20Z" fill="#FFF3C4" stroke="#E3BC4A" stroke-width="2.5" stroke-linejoin="round"/><path d="M12.6 25V15h6.6M12.6 20h5.6M20.8 15l3.6 10L28 15" fill="none" stroke="#2F4B6E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="brand-mark" viewBox="46 40 420 440" aria-hidden="true"><path fill="currentColor" d="M124 226V71H237V106H164V137H236V172H164V226ZM300 226 247 71H288L322 182L357 71H398L345 226Z"/><g fill="none" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"><path stroke="currentColor" d="M256 330H146Q112 330 112 364V382M256 330V382"/><circle stroke="currentColor" stroke-width="24" cx="112" cy="414" r="35"/><circle stroke="currentColor" stroke-width="24" cx="256" cy="414" r="35"/><path class="gold" d="M256 268V330H366Q400 330 400 364V404"/></g><circle class="gold-f" cx="400" cy="414" r="47"/></svg>
       <h1>FV Pathway <small>&amp; Narrative Generator</small></h1>
     </div>
     <button class="btn icon" id="btnSet" type="button" aria-haspopup="dialog" aria-label="Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -698,7 +720,7 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 </main>
 
 <div class="dock" id="dock" role="region" aria-label="Pathway progress">
-  <button class="dock-t" type="button" id="dockGo"><span class="dock-l" id="dockL"></span><span class="dock-v" id="dockV"></span></button>
+  <button class="dock-t" type="button" id="dockGo"><span class="fork" id="dockFork" aria-hidden="true"></span><span class="dock-x"><span class="dock-l" id="dockL"></span><span class="dock-v" id="dockV"></span></span></button>
   <button class="btn primary" type="button" id="dockBtn"></button>
 </div>
 
@@ -1602,6 +1624,31 @@ const ovActive = s => P(s) != null && s.ov.on;
 const ovReady = s => !ovActive(s) || (!!s.ov.to && !!s.ov.why.trim());
 const effKey = s => (ovActive(s) && s.ov.to ? s.ov.to : recKey(s));
 const OUT_NAME = () => (effKey(S) ? OV_NAME[effKey(S)] : null);
+/* The app icon's branching line, drawn live. The trunk is gold from the start; the branch to the outcome in force lights up.
+   With an officer override, the recommended branch stays dashed beside the chosen one. */
+const FORK = ['cad', 'ir', 'fvir'];
+function forkSvg(big) {
+  const k = effKey(S), rec = recKey(S), ov = k && rec && k !== rec;
+  const g = big ? { w: 330, h: ov ? 114 : 98, x: [58, 165, 272], y: 26, n: 55, r: 11, sw: 5, c: 14 } : { w: 46, h: 46, x: [10, 23, 36], y: 18, n: 32, r: 4, sw: 3, c: 4 };
+  const mid = g.x[1], end = g.n - g.r;
+  const arm = i => (i === 1 ? 'V' + end : 'V' + g.y + 'H' + (i ? g.x[i] - g.c : g.x[i] + g.c) + 'Q' + g.x[i] + ' ' + g.y + ' ' + g.x[i] + ' ' + (g.y + g.c) + 'V' + end);
+  const top = big ? 0 : 8;
+  const st = i => (FORK[i] === k ? 'lit' : ov && FORK[i] === rec ? 'rec' : '');
+  let h = '';
+  for (const want of ['', 'rec', 'lit']) FORK.forEach((o, i) => {
+    if (st(i) !== want) return;
+    h += '<path class="' + want + '" pathLength="' + (want === 'lit' ? 1 : 100) + '" d="M' + mid + ' ' + (want === 'lit' ? top : g.y) + arm(i) + '"/>';
+  });
+  if (!k) h += '<path class="lit" pathLength="1" d="M' + mid + ' ' + top + 'V' + g.y + '"/>';
+  FORK.forEach((o, i) => {
+    const c = st(i);
+    h += '<circle class="' + c + '" cx="' + g.x[i] + '" cy="' + g.n + '" r="' + (c === 'lit' ? g.r + (big ? 2 : 1) : g.r - (big ? 1 : 0)) + '"/>';
+    if (big && c === 'lit') h += '<path class="tick" stroke-width="3" d="M' + (g.x[i] - 5.5) + ' ' + (g.n + .5) + 'l4 4 7.5-8.5"/>';
+    if (big) h += '<text class="' + (c === 'lit' ? 'on' : '') + '" x="' + g.x[i] + '" y="' + (g.n + 32) + '">' + ({ cad: 'CAD write-off', ir: 'IR', fvir: 'FVIR' })[o] + '</text>' +
+      (ov && c ? '<text class="sub" x="' + g.x[i] + '" y="' + (g.n + 48) + '">' + (c === 'lit' ? 'Officer override' : 'Recommended') + '</text>' : '');
+  });
+  return '<svg viewBox="0 0 ' + g.w + ' ' + g.h + '" stroke-width="' + g.sw + '" aria-hidden="true">' + h + '</svg>';
+}
 let lastOutKey = null;
 function renderOutcome() {
   const o = outcome(S);
@@ -1635,6 +1682,7 @@ function renderOutcome() {
   const outKey = (o.p == null ? '' : o.p) + '|' + (ovActive(S) && S.ov.to ? S.ov.to : '');
   const flash = lastOutKey !== null && outKey !== lastOutKey && o.p != null; lastOutKey = outKey;
   $('#ocTop').innerHTML =
+      '<div class="fork' + (flash ? ' draw' : '') + '">' + forkSvg(true) + '</div>' +
       '<div class="out-top' + (flash ? ' fv-flash' : '') + '">' +
         '<div class="eyebrow"><span class="dot ' + dotCls + '"></span>' + (o.p == null ? esc(o.eyebrow) : 'Recommended outcome') + '</div>' +
         '<h2 class="out-title">' + esc(o.title) + '</h2>' +
@@ -1723,6 +1771,8 @@ function renderDock() {
     $('#dockBtn').setAttribute('data-do', ovReady(S) && !out ? 'tpl' : 'outcome');
   }
   const key = set ? OUT_NAME() : '';
+  const fk = (effKey(S) || '') + '|' + (recKey(S) || ''), fe = $('#dockFork');
+  if (fe.getAttribute('data-k') !== fk) { fe.classList.toggle('draw', dockKey !== null && !!key); fe.innerHTML = forkSvg(false); fe.setAttribute('data-k', fk); }
   if (dockKey !== null && key && key !== dockKey) { d.classList.remove('fv-flash'); void d.offsetWidth; d.classList.add('fv-flash'); }
   dockKey = key;
 }
@@ -2849,6 +2899,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 27, d: '28/12/2026', items: ['The new icon now works inside the app. Its three branches (CAD write-off, IR, FVIR) sit on the outcome card and in the bottom bar, and the branch to the outcome lights up in gold.', 'The header shows the new icon.', 'With an officer override, the recommended branch stays dashed beside the one chosen.'] },
   { v: 26, d: '28/12/2026', items: ['New app icon: FV above one line that branches to three outcomes. If the old icon stays on your Home Screen, remove the app and add it again.'] },
   { v: 25, d: '28/12/2026', items: ['CAD write-off: new s 30A tick box for a case that does not meet the urgency criteria in s 20(1).', 'A red tab under it explains s 20 in brief.'] },
   { v: 24, d: '28/12/2026', items: ['CAD write-off: tick boxes for the reason no police order was issued, under ss 5A, 30A and 30B of the Restraining Orders Act 1997. Each section prints as one line.', 'The s 5A reasons are hidden when the checklist records family violence conduct, a trigger or an offence.', 'The standard “No safety concerns” line prints by itself, and a Further detail box covers anything else.'] },
