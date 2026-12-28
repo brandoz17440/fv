@@ -1976,7 +1976,7 @@ function faPane(noHead) {
       '</tbody></table></div>'
     : '<p class="h" style="margin:0">Add people in the Persons step to tick them here.</p>') + '</div>';
   h += fld('Other person(s) not listed', 'risk.faOther', { hint: 'Name, and whether they own, have present or are involved with a firearm.' });
-  h += fld('Firearms licence or authorisation', 'risk.faLic', { hint: 'Holder, licence type and number.' });
+  h += fld('Firearms licence or authorisation', 'risk.faLic', { hint: 'Holder, licence type and number. A firearms licence number has 7 digits.', attrs: ' placeholder="Name, firearms licence #######"' });
   h += fld('Firearm details', 'risk.faD', { area: true, rows: 3, hint: 'Number, type, make and serial numbers, and where they were located.' });
   h += faYn('faSz', 'Firearms, ammunition or authorisations seized?', true);
   if (R.faSz === 'yes') {
@@ -1995,7 +1995,7 @@ function faPane(noHead) {
     h += fld('Items seized', 'risk.faItems', { area: true, rows: 3, req: true, hint: 'Number, type, make and serial numbers; ammunition; licence cards or other authorisations.' });
     h += '<div class="chk-list">' + (R.faAuth.b62 ? chk('risk.faTold', 'Person told where the weapon will be taken (s 62B(5))') : '') +
       chk('risk.faRcpt', 'Receipt issued', true) + '</div>';
-    if (R.faRcpt) h += fld('Receipt number', 'risk.faRcptNo');
+    if (R.faRcpt) h += fld('Receipt number', 'risk.faRcptNo', { attrs: ' placeholder="######" autocomplete="off"' });
     h += fld('IR number', 'risk.faIr', { hint: 'DDMMYYxxxx*****: date, 24-hour time, then the officer’s 5-digit PD number (15 digits).', attrs: ' inputmode="numeric" maxlength="15" pattern="[0-9]{15}"' });
   }
   if (R.faSz === 'no') h += fld('Reason firearms were not seized', 'risk.faNoWhy', { area: true, rows: 2, req: true, hint: 'For example: firearms already in police possession, or why seizure was not warranted.' });
@@ -2154,7 +2154,7 @@ function paneAct() {
   if (S.entry.roa62B && S.entryMode === 'approved') h += fld('Senior officer who approved the s 62B entry', 'act.entrySO', { req: true, hint: 'Rank, name and regimental number (s 62D).' });
   if (S.entry.roa62B && S.entryMode === 'urgent') h += fld('Why approval could not be sought before the s 62B entry', 'act.entryWhy', { area: true, rows: 3, req: true, hint: 'Why entry was urgent and remote communication could not be used to seek senior officer approval (s 62B(1a)).' });
   if (S.entry.cia133b) h += fld('Senior officer who gave written approval for the s 133(3) entry', 'act.entrySO133', { req: true, hint: 'Rank, name and regimental number (s 133(4)(b)).' });
-  if (isBreach(S)) h += fld(S.incident === 'fvro' ? 'FVRO number' : 'Police order number (order breached)', 'act.boNum', S.incident === 'fvro' ? { req: true } : { req: true, attrs: PO_ATTRS }) + restraintPane('br', 'Condition(s) breached', 'Tick each condition of the order that was breached. Typing in a box ticks its condition.');
+  if (isBreach(S)) h += fld(S.incident === 'fvro' ? 'FVRO number' : 'Police order number (order breached)', 'act.boNum', S.incident === 'fvro' ? { req: true, attrs: ' placeholder="###/####" autocomplete="off"' } : { req: true, attrs: PO_ATTRS }) + restraintPane('br', 'Condition(s) breached', 'Tick each condition of the order that was breached. Typing in a box ticks its condition.');
   if (s62Show(S) && S.act62C === 'reasons') {
     h += fld('Reason an FVRO or police order was not sought', 'act.reasons', { area: true, rows: 4, req: S.safety !== 'no', hint: 's 62C(c) written record. No safety concerns is the primary reason for not issuing a police order.' + (S.safety === 'no' ? ' Leave blank to use the standard wording.' : '') }) +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm" type="button" data-stdreason="1">Insert standard wording</button><span class="out-hint">No safety concerns held for &lt;victim name&gt; and/or children.</span></div>';
@@ -2591,7 +2591,7 @@ const EXAMPLES = [
     T.people = [exP('Jordan', 'Sample', '1990-02-01', 'victim'), exP('Casey', 'Sample', '1988-05-12', 'other', { fa: { own: true, present: false, inv: false } }),
       exP('Riley', 'Sample', '2018-07-20', 'child', { rel: 'child of Jordan and Casey', present: 'yes' })];
     T.narrative = 'Jordan reported that Casey has made repeated derogatory remarks towards Jordan over recent weeks and has stopped Jordan from visiting family. Tonight Casey shouted at Jordan in the kitchen while Riley was in the lounge room. Jordan stated being fearful of Casey. Casey left the address before police arrived.';
-    Object.assign(T.risk, { kidsD: 'Riley was in the lounge room and heard the shouting', fa: 'yes', faLic: 'Casey Sample, firearms licence EXAMPLE-LIC-0001', faD: '2 rifles stored in a gun safe at the address', faSz: 'yes', faFrom: 'p1', faItems: '2 x bolt-action rifles (serials EX-001, EX-002), 1 box of ammunition, firearms licence card', faRcpt: true, faRcptNo: 'EXAMPLE-R-0001', faIr: '081026194512345' });
+    Object.assign(T.risk, { kidsD: 'Riley was in the lounge room and heard the shouting', fa: 'yes', faLic: 'Casey Sample, firearms licence #######', faD: '2 rifles stored in a gun safe at the address', faSz: 'yes', faFrom: 'p1', faItems: '2 x bolt-action rifles (serials EX-001, EX-002), 1 box of ammunition, firearms licence card', faRcpt: true, faRcptNo: '######', faIr: '081026194512345' });
     T.risk.faAuth.fa346 = true; T.risk.faGr.c = true;
     T.act.advice = 'Jordan was told how to apply for an FVRO';
     Object.assign(T.act, { poNum: '######', poInc: true, poHrs: '72', poSrvDate: '2026-10-08', poSrvTime: '19:45', rptNo: true, crisis: true });
@@ -2648,9 +2648,9 @@ const EXAMPLES = [
     T.relD = 'Robin and Kim were married for 12 years and separated 8 months ago. An FVRO protecting Robin was served on Kim 3 months ago';
     T.fvir = { obs: 'Robin was distressed. Dashcam footage on Robin\'s phone shows a vehicle registered to Kim following closely for about 2 km', wit: '' };
     T.narrative = 'Robin stated that Kim followed her car from the shopping centre to her home and parked across the road for 5 minutes before leaving. Police located Kim at his home address. Kim declined to comment.';
-    Object.assign(T.risk, { fa: 'yes', faLic: 'Kim Test, firearms licence EXAMPLE-LIC-0006', faD: '1 shotgun in a gun safe in the garage at Kim\'s address', faSz: 'yes', faFrom: 'p1', faItems: '1 x shotgun (serial EX-601), 1 box of cartridges, firearms licence card', faRcpt: true, faRcptNo: 'EXAMPLE-R-0006', faIr: '151126143512345' });
+    Object.assign(T.risk, { fa: 'yes', faLic: 'Kim Test, firearms licence #######', faD: '1 shotgun in a gun safe in the garage at Kim\'s address', faSz: 'yes', faFrom: 'p1', faItems: '1 x shotgun (serial EX-601), 1 box of cartridges, firearms licence card', faRcpt: true, faRcptNo: '######', faIr: '151126143512345' });
     T.risk.faAuth.e62 = true;
-    T.act.boNum = 'EXAMPLE-FVRO-0006'; Object.assign(T.act.br, { c3: true, c3m: '100' });
+    T.act.boNum = '###/####'; Object.assign(T.act.br, { c3: true, c3m: '100' });
     Object.assign(T.act, { rptNo: true, advice: 'Robin was told how to report any further breach' });
     exFvi('no', '', { ever: { 0: 'FVRO made 3 months ago', 6: 'Kim threatened Robin during the separation' }, cc: { 1: 'Followed Robin by car' }, risk: { 6: 'Separated 8 months ago' }, fear: { 2: 'Robin fears Kim will hurt her' } });
   } },
@@ -2727,6 +2727,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 22, d: '28/12/2026', items: ['Number formats shown in the boxes and examples: firearms licence ####### (7 digits), FVRO ###/#### and property receipt ######.'] },
   { v: 21, d: '28/12/2026', items: ['Police order number boxes take 6 digits, and the examples show ###### in place of a made-up number.'] },
   { v: 20, d: '28/12/2026', items: ['“Incident location” has its own box at the top of the Narrative step, and prints under INCIDENT LOCATION in the FVIR.'] },
   { v: 19, d: '28/12/2026', items: ['Removed the Job details step. The CAD job number, IR number, date, time and location are no longer asked for or printed.', '“Reason for attending / CAD text states” is now the first box in the Narrative step.'] },
