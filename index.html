@@ -2060,6 +2060,9 @@ function faLines() {
   if (R.faSz === 'no') out.push('Firearms not seized.' + (R.faNoWhy.trim() ? ' ' + sentence(R.faNoWhy) : ''));
   return out.length ? out : ['Yes.'];
 }
+/* Police order numbers are 6 digits. ###### stands in for one in the examples. */
+const PO_ATTRS = ' inputmode="numeric" maxlength="6" pattern="[0-9]{6}|#{6}" placeholder="######" autocomplete="off"';
+const poNumOk = v => /^(\d{6}|#{6})$/.test(String(v || '').trim());
 const isFvirFmt = () => effKey(S) === 'fvir';
 const isCadFmt = () => effKey(S) === 'cad';
 
@@ -2151,13 +2154,13 @@ function paneAct() {
   if (S.entry.roa62B && S.entryMode === 'approved') h += fld('Senior officer who approved the s 62B entry', 'act.entrySO', { req: true, hint: 'Rank, name and regimental number (s 62D).' });
   if (S.entry.roa62B && S.entryMode === 'urgent') h += fld('Why approval could not be sought before the s 62B entry', 'act.entryWhy', { area: true, rows: 3, req: true, hint: 'Why entry was urgent and remote communication could not be used to seek senior officer approval (s 62B(1a)).' });
   if (S.entry.cia133b) h += fld('Senior officer who gave written approval for the s 133(3) entry', 'act.entrySO133', { req: true, hint: 'Rank, name and regimental number (s 133(4)(b)).' });
-  if (isBreach(S)) h += fld(S.incident === 'fvro' ? 'FVRO number' : 'Police order number (order breached)', 'act.boNum', { req: true }) + restraintPane('br', 'Condition(s) breached', 'Tick each condition of the order that was breached. Typing in a box ticks its condition.');
+  if (isBreach(S)) h += fld(S.incident === 'fvro' ? 'FVRO number' : 'Police order number (order breached)', 'act.boNum', S.incident === 'fvro' ? { req: true } : { req: true, attrs: PO_ATTRS }) + restraintPane('br', 'Condition(s) breached', 'Tick each condition of the order that was breached. Typing in a box ticks its condition.');
   if (s62Show(S) && S.act62C === 'reasons') {
     h += fld('Reason an FVRO or police order was not sought', 'act.reasons', { area: true, rows: 4, req: S.safety !== 'no', hint: 's 62C(c) written record. No safety concerns is the primary reason for not issuing a police order.' + (S.safety === 'no' ? ' Leave blank to use the standard wording.' : '') }) +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm" type="button" data-stdreason="1">Insert standard wording</button><span class="out-hint">No safety concerns held for &lt;victim name&gt; and/or children.</span></div>';
   }
   if (poIssued(S)) {
-    h += fld('Police order number', 'act.poNum', { req: true }) +
+    h += fld('Police order number', 'act.poNum', { req: true, attrs: PO_ATTRS }) +
       '<div class="grid2">' + fld('Duration (hours)', 'act.poHrs', { type: 'number', hint: '72 or fewer. Runs from service (s 30F).' }) + '<span></span>' +
       fld('Served: date', 'act.poSrvDate', { type: 'date' }) + fld('Served: time', 'act.poSrvTime', { type: 'time' }) + '</div>' +
       '<fieldset class="fld"><legend class="l">Police order restraints</legend><span class="h">Optional. Tick to list the restraints imposed in the generated text.</span><div class="chk-list">' + chk('act.poInc', 'Include the restraints imposed in the narrative', true) + '</div></fieldset>' +
@@ -2191,6 +2194,7 @@ function missingList() {
   if (offYes(S) && !S.offences.length) m.push('Offence(s)');
   if (offYes(S)) m.push(...offenceIssues(S));
   if (isBreach(S) && !T.act.boNum.trim()) m.push(S.incident === 'fvro' ? 'FVRO number' : 'Breached police order number');
+  else if (isBreach(S) && S.incident !== 'fvro' && !poNumOk(T.act.boNum)) m.push('Breached police order number: 6 digits');
   if (!T.addr.trim()) m.push('Incident location');
   if (isFvirFmt() && !T.cadText.trim()) m.push('Reason for attending / CAD text');
   if (!T.risk.fa) m.push('Firearms owned, present or involved');
@@ -2213,6 +2217,7 @@ function missingList() {
   if (kidsExp(S) && !kidsOf().length) m.push('Child(ren) in the Persons step');
   if (isCadFmt() && !actionLines(S, true).length) m.push('Police actions taken');
   if (poIssued(S) && !T.act.poNum.trim()) m.push('Police order number');
+  else if (poIssued(S) && !poNumOk(T.act.poNum)) m.push('Police order number: 6 digits');
   if (poIssued(S) && T.act.poInc) m.push(...restraintMissing('r', 'Police order restraints', 'Restraint'));
   if (isBreach(S)) m.push(...restraintMissing('br', 'Condition(s) breached', 'Condition'));
   return m;
@@ -2589,7 +2594,7 @@ const EXAMPLES = [
     Object.assign(T.risk, { kidsD: 'Riley was in the lounge room and heard the shouting', fa: 'yes', faLic: 'Casey Sample, firearms licence EXAMPLE-LIC-0001', faD: '2 rifles stored in a gun safe at the address', faSz: 'yes', faFrom: 'p1', faItems: '2 x bolt-action rifles (serials EX-001, EX-002), 1 box of ammunition, firearms licence card', faRcpt: true, faRcptNo: 'EXAMPLE-R-0001', faIr: '081026194512345' });
     T.risk.faAuth.fa346 = true; T.risk.faGr.c = true;
     T.act.advice = 'Jordan was told how to apply for an FVRO';
-    Object.assign(T.act, { poNum: 'EXAMPLE-PO-0001', poInc: true, poHrs: '72', poSrvDate: '2026-10-08', poSrvTime: '19:45', rptNo: true, crisis: true });
+    Object.assign(T.act, { poNum: '######', poInc: true, poHrs: '72', poSrvDate: '2026-10-08', poSrvTime: '19:45', rptNo: true, crisis: true });
     Object.assign(T.act.r, { c1: true, c2: true, c2addr: '1 Sample Street, Example WA', c2m: '50', c3: true, c3m: '50', c4: true });
     exFvi('no', '', { cc: { 2: 'Casey has made repeated derogatory remarks towards Jordan over recent weeks', 4: 'Casey has stopped Jordan from visiting family' }, fear: { 2: 'Jordan stated being fearful of Casey' } });
   } },
@@ -2611,7 +2616,7 @@ const EXAMPLES = [
     T.relD = 'Morgan and Drew are adult brothers who have shared a rental house for 2 years. Morgan says arguments over rent have become more frequent';
     T.narrative = 'Morgan reported that during an argument about unpaid rent, Drew punched him once to the mouth with a closed fist, splitting his lower lip. Drew admitted pushing Morgan but denied punching him. Drew agreed to stay with a friend.';
     Object.assign(T.risk, { fa: 'no' });
-    Object.assign(T.act, { poNum: 'EXAMPLE-PO-0003', poSrvDate: '2026-11-05', poSrvTime: '18:20', rptNo: true, advice: 'Morgan was told how to apply for an FVRO' });
+    Object.assign(T.act, { poNum: '######', poSrvDate: '2026-11-05', poSrvTime: '18:20', rptNo: true, advice: 'Morgan was told how to apply for an FVRO' });
     Object.assign(T.act.r, { c1: true, c2: true, c2addr: '3 Example Avenue, Example WA', c2m: '100', c4: true });
   } },
   { id: 'ex4', name: 'Ex-partner, breach of police order only (text messages)', expect: 'fvir', load() {
@@ -2622,7 +2627,7 @@ const EXAMPLES = [
     T.fvir = { obs: 'Police viewed 14 text messages from Jamie on Taylor\'s phone, received between 0700 and 0900 hrs today. Taylor was upset but uninjured', wit: '' };
     T.narrative = 'Taylor stated that a police order was served on Jamie 2 days ago. Since 0700 hrs today Jamie has sent 14 text messages asking to talk and to collect belongings. Taylor did not reply.';
     Object.assign(T.risk, { fa: 'no' });
-    T.act.boNum = 'EXAMPLE-PO-0004A'; T.act.br.c1 = true;
+    T.act.boNum = '######'; T.act.br.c1 = true;
     Object.assign(T.act, { rptNo: true, advice: 'Taylor was told to keep the messages and how to apply for an FVRO' });
     exFvi('no', '', { ever: { 0: 'Police order issued 2 days ago after an argument' }, cc: { 1: 'Repeated text messages since the separation' }, risk: { 6: 'Separated 2 days ago' } });
   } },
@@ -2633,7 +2638,7 @@ const EXAMPLES = [
     T.relD = 'Pat is Lee\'s mother. Lee moved out 6 months ago. Pat cares for her granddaughter Ava';
     T.narrative = 'Pat stated that Lee, who was served with a police order yesterday, knocked on the front door and asked for money. Pat told him to leave and called police. Lee left before police arrived. Ava was in the lounge room.';
     Object.assign(T.risk, { kidsD: 'Ava was in the lounge room and saw Lee at the front door', fa: 'no' });
-    T.act.boNum = 'EXAMPLE-PO-0005A'; Object.assign(T.act.br, { c2: true, c2addr: '5 Example Street, Example WA', c2m: '50' });
+    T.act.boNum = '######'; Object.assign(T.act.br, { c2: true, c2addr: '5 Example Street, Example WA', c2m: '50' });
     Object.assign(T.act, { rptNo: true, advice: 'Pat was told how to apply for an FVRO' });
   } },
   { id: 'ex6', name: 'Ex-partner, breach of FVRO, firearms not given up (s 62E seizure)', expect: 'fvir', load() {
@@ -2722,6 +2727,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 21, d: '28/12/2026', items: ['Police order number boxes take 6 digits, and the examples show ###### in place of a made-up number.'] },
   { v: 20, d: '28/12/2026', items: ['“Incident location” has its own box at the top of the Narrative step, and prints under INCIDENT LOCATION in the FVIR.'] },
   { v: 19, d: '28/12/2026', items: ['Removed the Job details step. The CAD job number, IR number, date, time and location are no longer asked for or printed.', '“Reason for attending / CAD text states” is now the first box in the Narrative step.'] },
   { v: 18, d: '26/12/2026', items: ['iPhone: the area behind the clock is now a solid colour that matches the header.'] },
