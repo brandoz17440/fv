@@ -2077,12 +2077,13 @@ function panePeople() {
         fld('First name', 'people.' + i + '.first', { req: i === 0 }) + fld('Middle name(s)', 'people.' + i + '.mid') +
         fld('Surname', 'people.' + i + '.last', { hint: 'Shown in capitals in the generated text.' }) + fld('Date of birth', 'people.' + i + '.dob', { type: 'date' }) + '</div></details>' +
       (x.role === 'child' ? '<div class="grid2">' + fld('Relationship to the parties', 'people.' + i + '.rel', { hint: 'For example: son of the victim and the suspect.' }) +
-        fld('Present at this incident', 'people.' + i + '.present', { select: { '': 'Select…', yes: 'Yes', no: 'No' } }) + '</div>' : '') +
+        (isCadFmt() ? '' : fld('Present at this incident', 'people.' + i + '.present', { select: { '': 'Select…', yes: 'Yes', no: 'No' } })) + '</div>' : '') +
       fld('Contact details', 'people.' + i + '.phone', { hint: 'Phone or other contact.' }) + '</div>').join('') +
     '<div><button class="btn" type="button" data-add="1">Add person</button></div>' +
-    (kidsAny() ? fld('Children: where they were and what they saw, heard or experienced', 'risk.kidsD', { area: true, rows: 3 }) : '');
+    (kidsAny() && !isCadFmt() ? fld('Children: where they were and what they saw, heard or experienced', 'risk.kidsD', { area: true, rows: 3 }) : '');
 }
 function paneNarr() {
+  if (isCadFmt()) return paneCad();
   const names = T.people.filter(x => x.first.trim()).map(x => '<span class="chip-n">' + esc(x.first.trim()) + '</span>').join('');
   const off = S.offence === 'yes'
     ? '<div class="ro"><b>Offence(s) from the checklist</b>' + (S.offences.length ? '<ul>' + S.offences.map(o => '<li>' + esc(offenceText(o)) + '</li>').join('') + '</ul>' : '<p style="margin:6px 0 0">None selected. Add them in the checklist.</p>') + '</div>'
@@ -2090,7 +2091,7 @@ function paneNarr() {
   const head = '<h3>Narrative</h3>' +
     fld('Incident location', 'addr', { req: true }) +
     fld('Reason for attending / CAD text states', 'cadText', { area: true, rows: 3, req: isFvirFmt(), hint: 'Copy the CAD text or summarise why police attended.' }) +
-    fld('Describe the relationship', 'relD', { area: true, rows: 3, req: isCadFmt(), hint: 'How long together, living arrangements, and what the relationship is like.' }) +
+    fld('Describe the relationship', 'relD', { area: true, rows: 3, hint: 'How long together, living arrangements, and what the relationship is like.' }) +
     (names ? '<div class="chips">Names: ' + names + '</div>' : '') + off;
   if (isFvirFmt()) return head +
     fld('Observations', 'fvir.obs', { area: true, rows: 6, req: true, hint: 'What police saw and heard: demeanour, injuries, the scene, any damage. Third person, first names.' }) +
@@ -2098,6 +2099,18 @@ function paneNarr() {
     fld('Witnesses spoken to', 'fvir.wit', { area: true, rows: 4, hint: 'Who police spoke to and what they said. People given the Witness role are listed in the FVIR text.' });
   return head +
     fld('Details of incident', 'narrative', { area: true, rows: 14, req: true, hint: 'Third person. Refer to people by first name. Cover what was reported, what police saw and heard, and what each person said.' });
+}
+/* CAD write-off: three headings only. The CAD job itself already holds the location and the CAD text. */
+const cadReason = () => (poIssued(S) ? 'Not applicable. A police order was issued.' : reasonText());
+function paneCad() {
+  const names = T.people.filter(x => x.first.trim()).map(x => '<span class="chip-n">' + esc(x.first.trim()) + '</span>').join('');
+  return '<h3>Narrative</h3>' +
+    fld('Describe the relationship', 'relD', { area: true, rows: 3, req: true, hint: 'How long together, living arrangements, and what the relationship is like.' }) +
+    (names ? '<div class="chips">Names: ' + names + '</div>' : '') +
+    fld('Incident details', 'narrative', { area: true, rows: 12, req: true, hint: 'Third person, first names. Cover what was reported, what police saw and heard, what each person said, and the actions police took.' }) +
+    (poIssued(S) ? '<div class="ro">The checklist records a police order as issued, so no reason is needed.</div>' :
+      fld('Reason why police order not issued', 'act.reasons', { area: true, rows: 3, req: S.safety !== 'no', hint: 'No safety concerns is the primary reason for not issuing a police order.' + (S.safety === 'no' ? ' Leave blank to use the standard wording.' : '') }) +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm" type="button" data-stdreason="1">Insert standard wording</button><span class="out-hint">No safety concerns held for &lt;victim name&gt; and/or children.</span></div>');
 }
 function paneFvi() {
   const F = T.fvi;
@@ -2187,6 +2200,9 @@ function missingList() {
       if (!x.dob) m.push(lab + ': date of birth');
     }
     if (!T.relD.trim()) m.push('Relationship description');
+    if (!T.narrative.trim()) m.push('Incident details');
+    if (!cadReason()) m.push('Reason why police order not issued');
+    return m;
   }
   if (S.entry.roa62B && S.entryMode === 'approved' && !T.act.entrySO.trim()) m.push('s 62B approving senior officer');
   if (S.entry.roa62B && S.entryMode === 'urgent' && !T.act.entryWhy.trim()) m.push('s 62B urgent entry reason');
@@ -2215,7 +2231,6 @@ function missingList() {
   if (!T.narrative.trim()) m.push(isFvirFmt() ? 'Information received' : 'Details of incident');
   if (s62Show(S) && S.act62C === 'reasons' && !reasonText()) m.push('Reason an FVRO or police order was not sought');
   if (kidsExp(S) && !kidsOf().length) m.push('Child(ren) in the Persons step');
-  if (isCadFmt() && !actionLines(S, true).length) m.push('Police actions taken');
   if (poIssued(S) && !T.act.poNum.trim()) m.push('Police order number');
   else if (poIssued(S) && !poNumOk(T.act.poNum)) m.push('Police order number: 6 digits');
   if (poIssued(S) && T.act.poInc) m.push(...restraintMissing('r', 'Police order restraints', 'Restraint'));
@@ -2232,7 +2247,7 @@ const fviText = () => { const L = fviLines(); return 'FV INFORMATION:\n' + (L.le
 /* which template step a missing item belongs to ('' = back on the checklist) */
 function missStep(t) {
   if (/^(A person|Victim:|Other party:|Child\(ren\))/.test(t)) return 'Persons';
-  if (/^(Incident location|Reason for attending|Relationship description|Observations|Information received|Details of incident)/.test(t)) return 'Narrative';
+  if (/^(Incident location|Incident details|Reason for attending|Reason why police order|Relationship description|Observations|Information received|Details of incident)/.test(t)) return 'Narrative';
   if (/^FV information/.test(t)) return tMode === 'fvi' ? '1-9\'s' : 'FV information';
   if (/^Firearms/.test(t)) return 'Firearms';
   if (/^(s 62B|s 133|FVRO number|Breached police order|Reason an FVRO|Police |Restraint|Condition)/.test(t)) return 'Actions and referrals';
@@ -2270,7 +2285,7 @@ function paneReview() {
 const STEPS = [
   { n: 'Persons', p: panePeople }, { n: 'Narrative', p: paneNarr },
   { n: 'FV information', p: paneFvi, show: () => isFvirFmt() },
-  { n: 'Firearms', p: paneFa }, { n: 'Actions and referrals', p: paneAct }, { n: 'Review and copy', p: paneReview }
+  { n: 'Firearms', p: paneFa, show: () => !isCadFmt() }, { n: 'Actions and referrals', p: paneAct, show: () => !isCadFmt() }, { n: 'Review and copy', p: paneReview }
 ];
 const FVI_STEPS = [{ n: '1-9\'s', p: paneFvi }, { n: 'Copy', p: paneFviCopy }];
 const steps = () => (tMode === 'fvi' ? FVI_STEPS : STEPS.filter(x => !x.show || x.show()));
@@ -2390,8 +2405,22 @@ function genFVIR() {
   return out.join('\n\n');
 }
 
+function genCAD() {
+  const sec = (head, lines) => head + '\n' + (lines.filter(Boolean).join('\n') || '[not entered]');
+  const ppl = T.people.filter(x => x.first.trim() || x.last.trim());
+  const who = x => personLine(x) + ', ' + (x.role === 'child' && String(x.rel || '').trim() ? 'child, ' + String(x.rel).trim().replace(/[.]$/, '') : ROLES[x.role].toLowerCase());
+  const v = ppl.find(x => x.role === 'victim' && x.first.trim()), o = ppl.find(x => x.role === 'other' && x.first.trim());
+  const rel = S.rel ? (v && o ? v.first.trim() + ' and ' + o.first.trim() : 'The parties') + ': ' + lc(relLabel(S)) + ' (' + lc(CAT[cat(S)]) + ').' : '';
+  return [
+    sec('PERSONS INVOLVED & RELATIONSHIP:', [...ppl.map(who), rel, sentence(T.relD)]),
+    sec('INCIDENT DETAILS:', [T.narrative.trim()]),
+    sec('REASON WHY POLICE ORDER NOT ISSUED:', [cadReason()])
+  ].join('\n\n');
+}
+
 function genText() {
   if (isFvirFmt()) return genFVIR();
+  if (isCadFmt()) return genCAD();
   const s = S, k = effKey(s), L = [];
   L.push(OUT_NAME() || 'Report');
   if (isBreach(s)) L.push('Incident type: ' + (s.incident === 'fvro' ? 'Breach of family violence restraining order.' : 'Breach of police order.'));
@@ -2413,10 +2442,8 @@ function genText() {
   if (fa.length) L.push('', 'Firearms', ...(fa.length === 1 ? ['Firearms owned, present or involved: ' + fa[0]] : fa));
   const al = actionLines(s, true);
   if (al.length) L.push('', 'Police actions taken', ...al);
-  else if (k === 'cad') L.push('', 'Police actions taken', '[police actions taken]');
   if (s62Show(s) && s.act62C === 'reasons') L.push('', 'Reason FVRO / police order not sought', reasonText() || '[reason]');
   if (ovActive(s) && s.ov.to) L.push('', 'Outcome: ' + OV_OPTS[s.ov.to] + '. Officer override of the recommended outcome (' + OV_OPTS[recKey(s)] + '). Rationale: ' + sentence(s.ov.why));
-  else if (k === 'cad') L.push('', 'Outcome: Finalised in CAD. No offence alleged, no police order issued, no alert stating an FVIR is required, no elder abuse or honour based violence, no child saw, heard or experienced the family violence, and no declared SFVO warning.');
   else if (k === 'ir') L.push('', bpoOnly(s) ? 'Outcome: IR (non-Family Violence). Breach of police order is the only offence, and the parties are not immediate family.' : 'Outcome: IR. Extended family member with no FVIR trigger; ' + (offYes(s) ? 'an offence is alleged.' : 'a police order was issued.'));
   else L.push('', 'Outcome: ' + (k ? OV_OPTS[k] + '.' : 'not yet set.'));
   return L.join('\n');
@@ -2603,9 +2630,9 @@ const EXAMPLES = [
     T.addr = '2 Sample Road, Example WA'; T.cadText = 'Neighbour reports yelling from the house next door';
     T.people = [exP('Alex', 'Test', '1992-04-11', 'victim'), exP('Sam', 'Test', '1990-09-23', 'other')];
     T.relD = 'Alex and Sam have been married for 4 years and live together with no children. Both describe the relationship as generally good, with no previous family violence reported';
-    T.narrative = 'Police attended after a neighbour reported yelling. Alex and Sam both stated they had argued about household finances. Both denied any violence, threats or damage, and neither held concerns for their safety. Police saw no injuries or damage, and both parties were calm.';
+    T.narrative = 'Police attended after a neighbour reported yelling. Alex and Sam both stated they had argued about household finances. Both denied any violence, threats or damage, and neither held concerns for their safety. Police saw no injuries or damage, and both parties were calm. Police gave both parties information on local support services.';
     Object.assign(T.risk, { fa: 'no' });
-    Object.assign(T.act, { rptNo: true, advice: 'Both parties were given information on local support services' });
+    Object.assign(T.act, { rptNo: true });
   } },
   { id: 'ex3', name: 'Adult brothers, assault causing bodily harm, police order', expect: 'ir', load() {
     Object.assign(S, { incident: 'other', relCat: 'ext', rel: 'sibling', offence: 'yes', safety: 'yes', act62C: 'po' });
@@ -2727,6 +2754,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 23, d: '28/12/2026', items: ['Simpler CAD write-off: three headings only (PERSONS INVOLVED & RELATIONSHIP, INCIDENT DETAILS, REASON WHY POLICE ORDER NOT ISSUED).', 'Its template now has three steps. The Firearms and Actions steps, the location box and the CAD text box stay in the FVIR and IR.'] },
   { v: 22, d: '28/12/2026', items: ['Number formats shown in the boxes and examples: firearms licence ####### (7 digits), FVRO ###/#### and property receipt ######.'] },
   { v: 21, d: '28/12/2026', items: ['Police order number boxes take 6 digits, and the examples show ###### in place of a made-up number.'] },
   { v: 20, d: '28/12/2026', items: ['“Incident location” has its own box at the top of the Narrative step, and prints under INCIDENT LOCATION in the FVIR.'] },
