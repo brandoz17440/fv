@@ -403,6 +403,17 @@ details.more[open] > .opts { padding: 0; gap: 1px; background: var(--line); }
 .basis-h { margin: 16px 0 6px; font-size: 15px; font-weight: 700; }
 .basis { margin: 0; padding: 0 0 0 18px; display: grid; gap: 4px; font-size: 16px; line-height: 1.4; }
 .basis li::marker { color: var(--ink-3); }
+/* what to select on the FV Pathway screen in OneForce Core */
+.of1 { margin: 0 var(--pad) 18px; padding: 14px; border-radius: var(--r); background: var(--surface-2); }
+.of1 h3 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.3; }
+.of1 > p { margin: 2px 0 0; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
+.of1 dl { margin: 10px 0 0; }
+.of1 dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.of1 dt { font-size: 16px; line-height: 1.35; }
+.of1 dt span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.of1 dd { margin: 0; min-width: 54px; padding: 4px 12px; border-radius: 8px; background: var(--navy-soft); text-align: center; font-size: 17px; font-weight: 750; line-height: 1.4; }
+.of1 dd.wait { background: var(--warn-soft); color: var(--warn); font-size: 14px; font-weight: 650; }
+.of1 .of1-n { margin-top: 0; padding-top: 10px; border-top: 1px solid var(--line); }
 .sec-h { margin: 0; padding: 16px var(--pad) 10px; font-size: 18px; font-weight: 700; line-height: 1.3; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .sec-h span { font-size: 15px; font-weight: 450; color: var(--out); }
 .flags { list-style: none; margin: 0; padding: 0 var(--pad) 14px; display: grid; gap: 12px; }
@@ -714,7 +725,7 @@ details.pedit[open] > summary { margin-bottom: 14px; }
     <div id="lanes"></div>
     <div class="side">
     <section id="checks" aria-label="Act checks"></section>
-    <section id="outcome" aria-label="Recommended outcome"><div class="out final"><div id="ocTop" aria-live="polite"></div><div id="ocRoute"></div><div id="ovBox" class="ov"></div><div class="out-foot" id="ocFoot"></div></div></section>
+    <section id="outcome" aria-label="Recommended outcome"><div class="out final"><div id="ocTop" aria-live="polite"></div><div id="ocOne"></div><div id="ocRoute"></div><div id="ovBox" class="ov"></div><div class="out-foot" id="ocFoot"></div></div></section>
     </div>
     <details class="src"><summary>About this application</summary><div class="src-in"><p>This application has been created with the WAPOL Family Violence reporting requirements (FVIR, IR or CAD) as its base.</p><p>This application was created as a proof of concept for what can be updated/amended in WAPOL's OneForce Core application, when officers attend to alleged Family Violence incidents.</p><p>The workflows have been designed to conform to relevant legislation and such legislative requirements; enabling officers to complete their attendance write-ups in an efficient, yet comprehensive manner.</p><p>The application has been designed to assist officers in their decision making and to reinforce an effective response to Family Violence Incidents, while reducing administrative and supervisor burdens.</p><p>Nothing you tick, type or generate within this application is sent or saved anywhere; all content clears when the application is closed or a new workflow is started. The only thing kept on the phone is your display settings (view, colours and animations).</p></div></details>
   </section>
@@ -1669,6 +1680,27 @@ function forkSvg(big) {
   });
   return '<svg viewBox="0 0 ' + g.w + ' ' + g.h + '" stroke-width="' + g.sw + '" aria-hidden="true">' + h + '</svg>';
 }
+/* The FV Pathway screen in OneForce Core: its questions, word for word, answered from the checklist.
+   A breach incident skips the s 62C step here, so the police order answer covers a new order made at this incident. */
+function oneForce(s) {
+  const yn2 = x => (x == null ? null : x ? 'Yes' : 'No');
+  const R = [
+    { q: 'Immediate Family?', a: yn2(cat(s) === 'imm') },
+    { q: 'Do any of these conditions apply?', a: yn2(ftrAny(s) ? true : s.ftr.none ? false : null) },
+    { q: 'Is an offence being recorded for this Incident?', a: yn2(offYes(s) ? true : s.offence === 'no' ? false : null) }
+  ];
+  if (s.incident === 'po') R.push({ q: 'If asked: breach of police order only?', a: yn2(bpoOnly(s)) });
+  R.push(isBreach(s) ? { q: 'Police Order made at this incident?', a: 'No', n: 'Select Yes if police made a new order at this incident.' }
+    : { q: 'Police Order made at this incident?', a: yn2(poIssued(s) ? true : !s62Show(s) || s.act62C ? false : null) });
+  return R;
+}
+function oneForceHtml() {
+  if (P(S) == null) return '';
+  const ov = ovActive(S) && S.ov.to && S.ov.to !== recKey(S);
+  return '<section class="of1" aria-labelledby="of1H"><h3 id="of1H">Select in OneForce Core</h3><p>FV Pathway screen</p><dl>' +
+    oneForce(S).map(r => '<div><dt>' + esc(r.q) + (r.n ? '<span>' + esc(r.n) + '</span>' : '') + '</dt><dd' + (r.a ? '' : ' class="wait"') + '>' + (r.a || 'Not answered') + '</dd></div>').join('') + '</dl>' +
+    (ov ? '<p class="of1-n">These answers match the checklist, so OneForce Core may calculate ' + esc(OV_NAME[recKey(S)]) + ' and not your override.</p>' : '') + '</section>';
+}
 let lastOutKey = null;
 function renderOutcome() {
   const o = outcome(S);
@@ -1710,6 +1742,7 @@ function renderOutcome() {
         (o.sub ? '<p class="out-sub">' + esc(o.sub) + '</p>' : '') +
         (o.basis.length ? '<h3 class="basis-h">Based on</h3><ul class="basis">' + o.basis.map(a => '<li><span>' + esc(a) + '</span></li>').join('') + '</ul>' : '') +
       '</div>';
+  $('#ocOne').innerHTML = oneForceHtml();
   $('#ocRoute').innerHTML = '<details class="rt-det" id="rtDet"' + (routeOpen ? ' open' : '') + '><summary>Route to outcome</summary><ol class="route">' + routeHtml + '</ol></details>';
   renderOv();
   const ready = ovReady(S);
@@ -2730,7 +2763,7 @@ $('#tplBody').addEventListener('click', e => {
   closeTpl(); $('#checks').scrollIntoView({ behavior: animOn() ? 'smooth' : 'auto', block: 'start' });
 });
 $('#tplBack').addEventListener('click', () => gotoStep(tStep - 1));
-$('#tplNext').addEventListener('click', () => { if (tStep === steps().length - 1) closeTpl(); else gotoStep(tStep + 1); });
+$('#tplNext').addEventListener('click', () => { if (tStep !== steps().length - 1) { gotoStep(tStep + 1); return; } const full = tMode !== 'fvi'; closeTpl(); if (full && P(S) != null) $('#ocOne').scrollIntoView({ behavior: animOn() ? 'smooth' : 'auto', block: 'center' }); });
 $('#tplClose').addEventListener('click', closeTpl);
 
 /* ---------- actions ---------- */
@@ -2997,6 +3030,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 32, d: '28/12/2026', items: ['“Select in OneForce Core” added to the outcome card. It gives the Yes or No for each question on the OneForce FV Pathway screen.', 'Pressing Done at the end of a template now goes to that list.'] },
   { v: 31, d: '28/12/2026', items: ['6 new examples, 15 in total: written reasons in an FVIR and an IR, an alert that needs an FVIR, the s 20(1) urgency reason, a telephone application with approved s 62B entry, and a breach of police order with a second offence.', 'The Examples menu is grouped by report, and each example says what it shows.', 'FVIR and IR: when only a s 5A(2) example is ticked, the line now starts “Conduct reported or observed”.'] },
   { v: 30, d: '28/12/2026', items: ['FVIR and IR: when no police order or application is made, the Actions and referrals step now has the same ss 5A, 30A and 30B tick boxes as the CAD write-off.', 'An alert or a declared SFVO warning by itself no longer hides the s 5A reasons.'] },
   { v: 29, d: '28/12/2026', items: ['The s 30B matters are asked for once. The main screen shows them only when a police order, telephone application or FVRO application is selected. For a CAD write-off, they sit in the template.'] },
@@ -3084,7 +3118,7 @@ document.addEventListener('toggle', e => { if (e.target && e.target.id === 'rtDe
 build();
 buildOv();
 update();
-window.__fv = { get S() { return S; }, get T() { return T; }, examples: EXAMPLES.map(x => ({ id: x.id, name: x.name, expect: x.expect, ov: x.ov || '' })), loadExample, recKey: () => recKey(S), effKey: () => effKey(S), outcome: () => outcome(S), flags: () => flags(S), route: () => route(S), summary, genText: () => genText(), parsePerson };
+window.__fv = { get S() { return S; }, get T() { return T; }, examples: EXAMPLES.map(x => ({ id: x.id, name: x.name, expect: x.expect, ov: x.ov || '' })), loadExample, recKey: () => recKey(S), effKey: () => effKey(S), outcome: () => outcome(S), oneForce: () => oneForce(S), flags: () => flags(S), route: () => route(S), summary, genText: () => genText(), parsePerson };
 })();
 </script>
 <script>
