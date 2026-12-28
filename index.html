@@ -499,8 +499,6 @@ details.more[open] > .opts { padding: 0; gap: 1px; background: var(--line); }
 .fld .h { margin-top: -3px; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
 .fld > legend.l { margin-bottom: 6px; }
 .fld .req { color: var(--out); }
-.ir3 { display: grid; grid-template-columns: 6fr 4fr 5fr; gap: 10px; }
-.ir3 .l { font-size: 15px; font-weight: 450; color: var(--ink-2); }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: end; }
 @media (max-width: 520px) { .grid2:not(.keep) { grid-template-columns: minmax(0, 1fr); } .grid2 > span:empty { display: none; } }
 .pblurb { margin: -8px 0 0; font-size: 16px; line-height: 1.5; color: var(--ink-2); }
@@ -1754,9 +1752,8 @@ function summary() {
   const s = S, k = P(s), c = cat(s), L = [];
   const n = new Date(), p2 = x => String(x).padStart(2, '0');
   const stamp = p2(n.getDate()) + '/' + p2(n.getMonth() + 1) + '/' + n.getFullYear() + ' ' + p2(n.getHours()) + ':' + p2(n.getMinutes());
-  const cad = String((T.job && T.job.cad) || '').trim();
   L.push('FV DECISION SUMMARY');
-  L.push((cad ? 'CAD job ' + cad + ' · ' : '') + stamp);
+  L.push(stamp);
   L.push('');
   const ov = ovActive(s) && s.ov.to;
   L.push('OUTCOME: ' + (ov ? OV_OPTS[s.ov.to] + ' (officer override)' : k ? OUT_TITLE[k] : 'not yet reached'));
@@ -1812,7 +1809,7 @@ function summary() {
 const ROLES = { victim: 'Victim', other: 'Suspect / other party', child: 'Child', witness: 'Witness', otherp: 'Other' };
 const blankPerson = role => ({ paste: '', first: '', mid: '', last: '', dob: '', ed: false, role, phone: '', rel: '', present: '', fa: { own: false, present: false, inv: false } });
 const T0 = () => ({
-  job: { cad: '', irD: '', irT: '', irPD: '', date: '', time: '', addr: '', cadText: '' },
+  cadText: '',
   relD: '',
   fvir: { obs: '', wit: '' },
   people: [blankPerson('victim'), blankPerson('other')],
@@ -2005,7 +2002,6 @@ function faPane(noHead) {
   return h;
 }
 /* IR number: DDMMYY + HHMM (24-hour) + 5-digit PD number */
-const jobIr = () => ['irD', 'irT', 'irPD'].map(k => String(T.job[k] || '').replace(/\s/g, '')).join('');
 function irValid(v) {
   v = String(v).replace(/\s/g, '');
   if (!/^\d{15}$/.test(v)) return false;
@@ -2067,17 +2063,6 @@ function faLines() {
 const isFvirFmt = () => effKey(S) === 'fvir';
 const isCadFmt = () => effKey(S) === 'cad';
 
-function paneJob() {
-  return '<h3>Job details</h3>' +
-    fld('CAD job number', 'job.cad', { req: true }) +
-    (isFvirFmt() ? '<fieldset class="fld"><legend class="l">IR number</legend><div class="ir3">' +
-      fld('Date', 'job.irD', { attrs: ' inputmode="numeric" maxlength="6" pattern="[0-9]{6}"' }) +
-      fld('Time', 'job.irT', { attrs: ' inputmode="numeric" maxlength="4" pattern="[0-9]{4}"' }) +
-      fld('PD number', 'job.irPD', { attrs: ' inputmode="numeric" maxlength="5" pattern="[0-9]{5}"' }) + '</div></fieldset>' : '') +
-    '<div class="grid2">' + fld('Date attended', 'job.date', { type: 'date', req: true }) + fld('Time attended', 'job.time', { type: 'time', req: true }) + '</div>' +
-    fld('Location', 'job.addr', { req: true }) +
-    fld('Reason for attending / CAD text states', 'job.cadText', { area: true, rows: 3, req: isFvirFmt(), hint: 'Copy the CAD text or summarise why police attended.' });
-}
 function panePeople() {
   return '<h3>Persons involved</h3><p class="pblurb"><b>Copy, then paste.</b> In OneForce Core, copy the person details and then return to this app and paste the details.' + (isCadFmt() ? ' A CAD write-off needs the full name and date of birth of the victim and the other party.' : '') + '</p>' +
     T.people.map((x, i) => '<div class="person"><div class="person-h"><span>Person ' + (i + 1) + '</span>' + (T.people.length > 1 ? '<button class="btn sm" type="button" data-rm="' + i + '">Remove</button>' : '') + '</div>' +
@@ -2100,6 +2085,7 @@ function paneNarr() {
     ? '<div class="ro"><b>Offence(s) from the checklist</b>' + (S.offences.length ? '<ul>' + S.offences.map(o => '<li>' + esc(offenceText(o)) + '</li>').join('') + '</ul>' : '<p style="margin:6px 0 0">None selected. Add them in the checklist.</p>') + '</div>'
     : '';
   const head = '<h3>Narrative</h3>' +
+    fld('Reason for attending / CAD text states', 'cadText', { area: true, rows: 3, req: isFvirFmt(), hint: 'Copy the CAD text or summarise why police attended.' }) +
     fld('Describe the relationship', 'relD', { area: true, rows: 3, req: isCadFmt(), hint: 'How long together, living arrangements, and what the relationship is like.' }) +
     (names ? '<div class="chips">Names: ' + names + '</div>' : '') + off;
   if (isFvirFmt()) return head +
@@ -2187,10 +2173,6 @@ function paneAct() {
 }
 function missingList() {
   const m = [];
-  if (!T.job.cad.trim()) m.push('CAD job number');
-  if (!T.job.date) m.push('Date attended');
-  if (!T.job.time) m.push('Time attended');
-  if (!T.job.addr.trim()) m.push('Location');
   if (!T.people.some(x => x.first.trim())) m.push('A person’s first name');
   if (isCadFmt()) {
     for (const [r, lab] of [['victim', 'Victim'], ['other', 'Other party']]) {
@@ -2208,8 +2190,7 @@ function missingList() {
   if (offYes(S) && !S.offences.length) m.push('Offence(s)');
   if (offYes(S)) m.push(...offenceIssues(S));
   if (isBreach(S) && !T.act.boNum.trim()) m.push(S.incident === 'fvro' ? 'FVRO number' : 'Breached police order number');
-  if (isFvirFmt() && !T.job.cadText.trim()) m.push('Reason for attending / CAD text');
-  if (isFvirFmt() && jobIr() && !irValid(jobIr())) m.push('IR number: date, time and PD number');
+  if (isFvirFmt() && !T.cadText.trim()) m.push('Reason for attending / CAD text');
   if (!T.risk.fa) m.push('Firearms owned, present or involved');
   if (T.risk.fa === 'yes') {
     const R = T.risk;
@@ -2243,9 +2224,8 @@ function fviMissing() {
 const fviText = () => { const L = fviLines(); return 'FV INFORMATION:\n' + (L.length ? L.join('\n') : 'Nil'); };
 /* which template step a missing item belongs to ('' = back on the checklist) */
 function missStep(t) {
-  if (/^(CAD job number|Date attended|Time attended|Location|Reason for attending|IR number)/.test(t)) return 'Job details';
   if (/^(A person|Victim:|Other party:|Child\(ren\))/.test(t)) return 'Persons';
-  if (/^(Relationship description|Observations|Information received|Details of incident)/.test(t)) return 'Narrative';
+  if (/^(Reason for attending|Relationship description|Observations|Information received|Details of incident)/.test(t)) return 'Narrative';
   if (/^FV information/.test(t)) return tMode === 'fvi' ? '1-9\'s' : 'FV information';
   if (/^Firearms/.test(t)) return 'Firearms';
   if (/^(s 62B|s 133|FVRO number|Breached police order|Reason an FVRO|Police |Restraint|Condition)/.test(t)) return 'Actions and referrals';
@@ -2281,7 +2261,7 @@ function paneReview() {
   return h;
 }
 const STEPS = [
-  { n: 'Job details', p: paneJob }, { n: 'Persons', p: panePeople }, { n: 'Narrative', p: paneNarr },
+  { n: 'Persons', p: panePeople }, { n: 'Narrative', p: paneNarr },
   { n: 'FV information', p: paneFvi, show: () => isFvirFmt() },
   { n: 'Firearms', p: paneFa }, { n: 'Actions and referrals', p: paneAct }, { n: 'Review and copy', p: paneReview }
 ];
@@ -2292,16 +2272,16 @@ function fmtDate(d) { if (!d) return ''; const [y, m, dd] = d.split('-'); return
 const fmtTime = x => (x ? x.replace(':', '') + ' hrs' : '');
 function sentence(x) { x = String(x || '').trim(); if (!x) return ''; return /[.!?]$/.test(x) ? x : x + '.'; }
 const lc = x => x.charAt(0).toLowerCase() + x.slice(1);
-function ageAt(dob, ref) {
+function ageAt(dob) {
   if (!dob) return null;
   const [y, m, d] = dob.split('-').map(Number);
-  const t = new Date(), r = ref ? ref.split('-').map(Number) : [t.getFullYear(), t.getMonth() + 1, t.getDate()];
+  const t = new Date(), r = [t.getFullYear(), t.getMonth() + 1, t.getDate()];
   let a = r[0] - y; if (r[1] < m || (r[1] === m && r[2] < d)) a--;
   return a >= 0 ? a : null;
 }
 const personLine = x => {
   const b = [nameOf(x)]; if (x.dob) b.push('DOB ' + fmtDate(x.dob));
-  if (x.role === 'child') { const a = ageAt(x.dob, T.job.date); if (a != null) b.push(a + (a === 1 ? ' year' : ' years')); }
+  if (x.role === 'child') { const a = ageAt(x.dob); if (a != null) b.push(a + (a === 1 ? ' year' : ' years')); }
   if (x.phone.trim()) b.push(x.phone.trim()); return b.join(', ');
 };
 const kidsOf = () => T.people.filter(x => x.role === 'child' && (x.first.trim() || x.last.trim()));
@@ -2372,7 +2352,7 @@ function overrideLine(s) {
 
 /* FVIR narrative format (headings as supplied) */
 function genFVIR() {
-  const s = S, J = T.job;
+  const s = S;
   const sec = (head, items, empty) => {
     const arr = items.map(x => String(x || '').trim()).filter(Boolean);
     if (!arr.length) return head + ' ' + (empty || '[not entered]');
@@ -2381,17 +2361,15 @@ function genFVIR() {
   };
   const byRole = r => T.people.filter(x => x.role === r && (x.first.trim() || x.last.trim()));
   const kids = [...kidsOf().map(childLine), sentence(T.risk.kidsD)];
-  const attend = [J.cad.trim() ? 'CAD job ' + J.cad.trim() + '.' : '', jobIr() ? 'IR ' + jobIr() + '.' : '', (J.date || J.time) ? 'Police attended' + (J.date ? ' on ' + fmtDate(J.date) : '') + (J.time ? ' at ' + fmtTime(J.time) : '') + '.' : ''].filter(Boolean).join(' ');
   const obs = [sentence(T.fvir.obs)];
   const wit = [...byRole('witness').map(personLine), T.fvir.wit.trim()];
   const out = [
     sec('VICTIM:', byRole('victim').map(personLine)),
     sec('SUSPECT:', byRole('other').map(personLine)),
     sec('CHILDREN PRESENT:', kids, 'Nil'),
-    sec('INCIDENT LOCATION:', [J.addr.trim()]),
     sec('ALLEGED OFFENCES:', offenceLines(s), offYes(s) ? '' : 'Nil'),
     sec('FIREARMS PRESENT/INVOLVED:', faLines()),
-    sec('REASON FOR ATTENDING/CAD TEXT STATES:', [T.job.cadText.trim(), attend]),
+    sec('REASON FOR ATTENDING/CAD TEXT STATES:', [T.cadText.trim()]),
     sec('FAMILY RELATIONSHIP:', relLines(s)),
     ...(fviLines().length ? [sec('FV INFORMATION:', fviLines())] : []),
     sec('OBSERVATIONS:', obs),
@@ -2406,12 +2384,10 @@ function genFVIR() {
 
 function genText() {
   if (isFvirFmt()) return genFVIR();
-  const s = S, k = effKey(s), L = [], J = T.job;
+  const s = S, k = effKey(s), L = [];
   L.push(OUT_NAME() || 'Report');
   if (isBreach(s)) L.push('Incident type: ' + (s.incident === 'fvro' ? 'Breach of family violence restraining order.' : 'Breach of police order.'));
-  if (J.cad.trim()) L.push('CAD job: ' + J.cad.trim());
-  if (J.addr.trim() || J.date || J.time) L.push('Police attended ' + (J.addr.trim() || 'the location') + (J.date ? ' on ' + fmtDate(J.date) : '') + (J.time ? ' at ' + fmtTime(J.time) : '') + '.');
-  if (J.cadText.trim()) L.push('Reason for attending / CAD text: ' + sentence(J.cadText));
+  if (T.cadText.trim()) L.push('Reason for attending / CAD text: ' + sentence(T.cadText));
   const ppl = T.people.filter(x => x.first.trim() || x.last.trim());
   const adults = ppl.filter(x => x.role !== 'child');
   if (adults.length) { L.push('', 'Persons involved'); adults.forEach(x => L.push(personLine(x) + ', ' + ROLES[x.role].toLowerCase())); }
@@ -2585,7 +2561,6 @@ let isExample = false;
 function clearExampleFlag() { if (isExample) { isExample = false; $('#exBanner').hidden = true; } }
 /* ---------- example scenarios: fictional people, places and numbers, for testing ---------- */
 const exP = (first, last, dob, role, extra) => Object.assign(blankPerson(role), { first, last, dob, paste: 'Details Copied from Person\nFull Name: ' + last.toUpperCase() + ', ' + first + '\nDOB: ' + fmtDate(dob) }, extra || {});
-function exJob(cad, date, time, addr, cadText) { T.job = { cad, irD: '', irT: '', irPD: '', date, time, addr, cadText }; }
 function exOff(id, v, agg) { const o = newOffence(id, false); if (v) o.v = v; if (agg) Object.assign(o.agg, agg); S.offences.push(o); }
 function exIncident(v) { S.incident = v; QDEF.incident.after(S, v); }
 function exFvi(now, nowD, parts) {
@@ -2601,7 +2576,7 @@ const EXAMPLES = [
     Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'partner', offence: 'no', safety: 'yes', act62C: 'po' });
     S.fv = { b: true }; S.fvx = { remarks: true, isolate: true }; S.trig = { safety: true }; S.ftr = { child: true };
     S.po30b = { a: true, b: true, c: true, e: true, f: true, g: true };
-    exJob('EXAMPLE-0001', '2026-10-08', '18:30', '1 Sample Street, Example WA', 'Caller reports partner shouting at her; child in the house');
+    T.cadText = 'Caller reports partner shouting at her; child in the house';
     T.relD = 'Jordan and Casey have been in a de facto relationship for 6 years and live together with their child Riley';
     T.fvir = { obs: 'On arrival Jordan was crying in the front yard. No visible injuries. Kitchen chair overturned', wit: '' };
     T.people = [exP('Jordan', 'Sample', '1990-02-01', 'victim'), exP('Casey', 'Sample', '1988-05-12', 'other', { fa: { own: true, present: false, inv: false } }),
@@ -2616,7 +2591,7 @@ const EXAMPLES = [
   } },
   { id: 'ex2', name: 'Married couple, verbal argument, no safety concerns', expect: 'cad', load() {
     Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'partner', offence: 'no', safety: 'no', act62C: 'reasons' }); S.ftr = { none: true };
-    exJob('EXAMPLE-0002', '2026-11-02', '21:10', '2 Sample Road, Example WA', 'Neighbour reports yelling from the house next door');
+    T.cadText = 'Neighbour reports yelling from the house next door';
     T.people = [exP('Alex', 'Test', '1992-04-11', 'victim'), exP('Sam', 'Test', '1990-09-23', 'other')];
     T.relD = 'Alex and Sam have been married for 4 years and live together with no children. Both describe the relationship as generally good, with no previous family violence reported';
     T.narrative = 'Police attended after a neighbour reported yelling. Alex and Sam both stated they had argued about household finances. Both denied any violence, threats or damage, and neither held concerns for their safety. Police saw no injuries or damage, and both parties were calm.';
@@ -2627,7 +2602,7 @@ const EXAMPLES = [
     Object.assign(S, { incident: 'other', relCat: 'ext', rel: 'sibling', offence: 'yes', safety: 'yes', act62C: 'po' });
     S.fv = { a: true }; S.fvx = { assault: true }; S.trig = { offence: true, safety: true }; S.ftr = { none: true }; S.po30b = { a: true, b: true, e: true, f: true };
     exOff('cc317');
-    exJob('EXAMPLE-0003', '2026-11-05', '17:45', '3 Example Avenue, Example WA', 'Caller reports his brother has punched him');
+    T.cadText = 'Caller reports his brother has punched him';
     T.people = [exP('Morgan', 'Sample', '1985-03-14', 'victim'), exP('Drew', 'Sample', '1983-08-02', 'other')];
     T.relD = 'Morgan and Drew are adult brothers who have shared a rental house for 2 years. Morgan says arguments over rent have become more frequent';
     T.narrative = 'Morgan reported that during an argument about unpaid rent, Drew punched him once to the mouth with a closed fist, splitting his lower lip. Drew admitted pushing Morgan but denied punching him. Drew agreed to stay with a friend.';
@@ -2637,7 +2612,7 @@ const EXAMPLES = [
   } },
   { id: 'ex4', name: 'Ex-partner, breach of police order only (text messages)', expect: 'fvir', load() {
     Object.assign(S, { relCat: 'imm', rel: 'expartner' }); exIncident('po'); S.ftr = { none: true };
-    exJob('EXAMPLE-0004', '2026-11-08', '09:15', '4 Sample Close, Example WA', 'Caller reports her ex-partner keeps messaging her despite a police order');
+    T.cadText = 'Caller reports her ex-partner keeps messaging her despite a police order';
     T.people = [exP('Taylor', 'Example', '1995-06-30', 'victim'), exP('Jamie', 'Example', '1994-01-17', 'other')];
     T.relD = 'Taylor and Jamie were in a de facto relationship for 3 years and separated 2 days ago. Jamie moved out to a relative\'s address';
     T.fvir = { obs: 'Police viewed 14 text messages from Jamie on Taylor\'s phone, received between 0700 and 0900 hrs today. Taylor was upset but uninjured', wit: '' };
@@ -2649,7 +2624,7 @@ const EXAMPLES = [
   } },
   { id: 'ex5', name: 'Mother and adult son, breach of police order only, grandchild present', expect: 'ir', load() {
     Object.assign(S, { relCat: 'ext', rel: 'adultchild' }); exIncident('po'); S.ftr = { child: true };
-    exJob('EXAMPLE-0005', '2026-11-12', '19:30', '5 Example Street, Example WA', 'Caller reports her adult son has come to the house despite a police order');
+    T.cadText = 'Caller reports her adult son has come to the house despite a police order';
     T.people = [exP('Pat', 'Sample', '1974-02-19', 'victim'), exP('Lee', 'Sample', '2002-10-05', 'other'), exP('Ava', 'Sample', '2021-03-03', 'child', { rel: 'granddaughter of Pat, in Pat\'s care', present: 'yes' })];
     T.relD = 'Pat is Lee\'s mother. Lee moved out 6 months ago. Pat cares for her granddaughter Ava';
     T.narrative = 'Pat stated that Lee, who was served with a police order yesterday, knocked on the front door and asked for money. Pat told him to leave and called police. Lee left before police arrived. Ava was in the lounge room.';
@@ -2659,7 +2634,7 @@ const EXAMPLES = [
   } },
   { id: 'ex6', name: 'Ex-partner, breach of FVRO, firearms not given up (s 62E seizure)', expect: 'fvir', load() {
     Object.assign(S, { relCat: 'imm', rel: 'expartner' }); exIncident('fvro'); S.ftr = { none: true };
-    exJob('EXAMPLE-0006', '2026-11-15', '14:05', '6 Sample Lane, Example WA', 'Caller reports her ex-husband followed her home in his car; FVRO in place');
+    T.cadText = 'Caller reports her ex-husband followed her home in his car; FVRO in place';
     T.people = [exP('Robin', 'Test', '1980-12-01', 'victim'), exP('Kim', 'Test', '1978-07-07', 'other', { fa: { own: true, present: false, inv: false } })];
     T.relD = 'Robin and Kim were married for 12 years and separated 8 months ago. An FVRO protecting Robin was served on Kim 3 months ago';
     T.fvir = { obs: 'Robin was distressed. Dashcam footage on Robin\'s phone shows a vehicle registered to Kim following closely for about 2 km', wit: '' };
@@ -2672,7 +2647,7 @@ const EXAMPLES = [
   } },
   { id: 'ex7', name: 'Older person and paid carer, elder abuse (trust relationship)', expect: 'fvir', load() {
     Object.assign(S, { incident: 'other', relCat: 'trust', rel: 'trust', offence: 'no' }); relAfter(S);
-    exJob('EXAMPLE-0007', '2026-11-18', '11:00', '7 Example Court, Example WA', 'Daughter reports concerns about her mother\'s carer');
+    T.cadText = 'Daughter reports concerns about her mother\'s carer';
     T.people = [exP('Elaine', 'Sample', '1944-05-09', 'victim'), exP('Chris', 'Example', '1979-11-30', 'other'), exP('Dana', 'Sample', '1970-02-14', 'witness')];
     T.relD = 'Chris has been Elaine\'s paid in-home carer for 18 months and attends daily. Elaine lives alone';
     T.fvir = { obs: 'Elaine appeared frail and anxious. There was little food in the fridge. Elaine\'s bank card was not in her purse', wit: 'Dana (Elaine\'s daughter) stated that Elaine\'s bank account shows regular cash withdrawals Elaine cannot explain' };
@@ -2686,7 +2661,7 @@ const EXAMPLES = [
     S.entryAct = { roa: true }; S.entry = { roa62B: true }; S.entryRpt = { done: true };
     S.fv = { a: true, b: true }; S.fvx = { isolate: true }; S.trig = { offence: true, safety: true }; S.ftr = { hbv: true, sfvo: true }; S.po30b = { a: true, b: true, g: true };
     exOff('cc338B', 'kill');
-    exJob('EXAMPLE-0008', '2026-11-21', '23:40', '8 Sample Parade, Example WA', 'Caller screaming; male voice heard threatening her');
+    T.cadText = 'Caller screaming; male voice heard threatening her';
     T.people = [exP('Jo', 'Example', '1998-08-21', 'victim'), exP('Kris', 'Example', '1993-04-04', 'other')];
     T.relD = 'Jo and Kris have been married for 2 years and live together. Jo states Kris and his family decide who she can see and whether she can work';
     T.fvir = { obs: 'Police heard shouting from the street and entered through the unlocked front door. Jo was crying in the bedroom. Kris was in the kitchen', wit: '' };
@@ -2698,7 +2673,7 @@ const EXAMPLES = [
   { id: 'ex9', name: 'Dating couple, no safety concerns, officer overrides CAD to FVIR', expect: 'cad', ov: 'fvir', load() {
     Object.assign(S, { incident: 'other', relCat: 'imm', rel: 'intimate', offence: 'no', safety: 'no', act62C: 'reasons' }); S.ftr = { none: true };
     S.ov = { on: true, to: 'fvir', why: 'Third attendance at this address in a month. No safety concerns are held tonight, but an FVIR will record the escalating pattern' };
-    exJob('EXAMPLE-0009', '2026-11-25', '16:20', '9 Example Rise, Example WA', 'Caller reports her partner smashed a mug during an argument');
+    T.cadText = 'Caller reports her partner smashed a mug during an argument';
     T.people = [exP('Lou', 'Test', '1999-12-12', 'victim'), exP('Ash', 'Test', '1997-05-25', 'other')];
     T.relD = 'Lou and Ash have been dating for 1 year and Ash often stays at Lou\'s unit. Police have attended twice in the past month for arguments';
     T.fvir = { obs: 'A broken mug was on the kitchen floor. Both parties were calm. No injuries', wit: '' };
@@ -2743,6 +2718,8 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 19, d: '28/12/2026', items: ['Removed the Job details step. The CAD job number, IR number, date, time and location are no longer asked for or printed.', '“Reason for attending / CAD text states” is now the first box in the Narrative step.'] },
+  { v: 18, d: '26/12/2026', items: ['iPhone: the area behind the clock is now a solid colour that matches the header.'] },
   { v: 17, d: '23/12/2026', items: ['Views in Settings: Simple, Patrol (police blue with a chequer band) and Night shift (always dark, warm and low glare). The layout, wording and outcomes are the same in every view.'] },
   { v: 16, d: '23/12/2026', items: ['New look across the whole app: one easy-to-read typeface, a compact header, tidier answer lists, and solid colour kept for things you press.', 'A line down the left of the pathway shows which questions are answered and which one is next.', 'On a phone, the next question or the outcome stays docked at the bottom of the screen. On a computer, the outcome sits beside the pathway.', 'Template: finished steps show a tick, tapping a missing item takes you to it, and the Copy button sits above the generated text.', 'Fixed: version 15 made the answer tiles more than twice as tall as they should be.', 'The typeface now ships with the app, so it looks the same with no signal.', '“About this application” moved to the bottom of the page.'] },
   { v: 15, d: '19/12/2026', items: ['Animations: ticks pop in, dropdowns slide open, new pathway questions slide in, the outcome card flashes when the recommendation changes, Copy buttons show a Copied tick, and Settings and the template slide up, with template steps sliding sideways. On or off in Settings.', 'Colour scheme in Settings: match phone, light or dark; accent colour (navy, teal, charcoal, burgundy or green); high contrast.', 'The phone now remembers these display settings. Job details are still never saved.'] },
