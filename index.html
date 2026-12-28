@@ -1393,7 +1393,7 @@ function buildPO() {
   };
   root.append(buildQ('safety'));
   root.append(buildQ('act62C'));
-  root.append(buildFold({ id: 'po30b', title: 's 30B matters considered', sum: s => count(s.po30b) + ' of ' + PO_30B.length, rows: [{ id: 'po30b' }] }));
+  root.append(buildFold({ id: 'po30b', title: 's 30B matters considered', show: s30bMain, sum: s => count(s.po30b) + ' of ' + PO_30B.length, rows: [{ id: 'po30b' }] }));
   po.el = root;
   return root;
 }
@@ -1577,7 +1577,7 @@ function flags(s) {
       f('apply', 'Firearms: the Commissioner must suspend the firearm authority of a person bound by a police order while it is in force. Assess the risk and give strong consideration to seizing firearms.', 'Firearms Act s 199, 346');
     }
     const n = count(s.po30b);
-    if (n) f('ok', 's 30B matters considered: ' + n + ' of ' + PO_30B.length, 's 30B');
+    if (n && s30bAsk(s)) f('ok', 's 30B matters considered: ' + n + ' of ' + PO_30B.length, 's 30B');
     else f('apply', 's 30B matters: none ticked', 's 30B');
   }
 
@@ -1637,6 +1637,11 @@ const recKey = s => P(s);
 const ovActive = s => P(s) != null && s.ov.on;
 const ovReady = s => !ovActive(s) || (!!s.ov.to && !!s.ov.why.trim());
 const effKey = s => (ovActive(s) && s.ov.to ? s.ov.to : recKey(s));
+/* The s 30B matters are asked for once: in the CAD write-off template, or on the main screen when an order or application is recorded.
+   Ticks are kept in s.po30b either way, so they carry over if the outcome changes, and only print where they are asked for. */
+const s30bTpl = s => effKey(s) === 'cad' && fam(s) && !poIssued(s);
+const s30bMain = s => s62Show(s) && !!s.act62C && s.act62C !== 'reasons' && !s30bTpl(s);
+const s30bAsk = s => s30bMain(s) || s30bTpl(s);
 const OUT_NAME = () => (effKey(S) ? OV_NAME[effKey(S)] : null);
 /* The app icon's branching line, drawn live. The trunk is gold from the start; the branch to the outcome in force lights up.
    With an officer override, the recommended branch stays dashed beside the chosen one. */
@@ -1850,7 +1855,7 @@ function summary() {
     if (fv.length) L.push('', 'FAMILY VIOLENCE IDENTIFIED (s 5A)', ...fv);
     else if (s.fv.na) L.push('', 'FAMILY VIOLENCE (s 5A)', '- Not applicable: no conduct reported or observed');
   }
-  if (s62Show(s)) {
+  if (s62Show(s) && s30bAsk(s)) {
     const m = PO_30B.filter(x => s.po30b[x.v]).map(x => '- ' + PO30B_SHORT[x.v]);
     if (m.length) L.push('', (poIssued(s) ? 'POLICE ORDER: ' : '') + 's 30B MATTERS CONSIDERED', ...m);
   }
@@ -1879,7 +1884,7 @@ const T0 = () => ({
   fvir: { obs: '', wit: '' },
   people: [blankPerson('victim'), blankPerson('other')],
   narrative: '',
-  /* CAD write-off: ticked reasons under s 5A and s 30A. s 30B ticks live in S.po30b, shared with the checklist */
+  /* CAD write-off: ticked reasons under s 5A and s 30A. s 30B ticks live in S.po30b, shared with the main screen */
   leg: { a5: { a: false, b: false, p: false, ch: false }, a30: { a1: false, a2: false, b1: false, b2: false, n: false, u: false } },
   risk: { kidsD: '', fa: '', faOther: '', faLic: '', faD: '', faSz: '', faAuth: { b62: false, e62: false, s14: false, fa346: false, oth: false }, faGr: { a: false, b: false, c: false, d: false }, fa347: false, faOthT: '', faFrom: '', faItems: '', faTold: false, faRcpt: false, faRcptNo: '', faIr: '', faNoWhy: '' },
   act: { entrySO: '', entryWhy: '', entrySO133: '', boNum: '', br: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, c5: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, poNum: '', poHrs: '72', poInc: false, poSrvDate: '', poSrvTime: '', rptNo: false, crisis: false, r: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, c5: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, reasons: '', poNotes: '', advice: '', other: '' },
@@ -2257,7 +2262,7 @@ function legPane() {
     h += set('s 30A: grounds for a police order not met' + req, 'An order needs one of the first four grounds, must be necessary for a person’s safety, and must meet the s 20(1) urgency criteria. Tick either of the last two boxes, or all four grounds, to rule it out.',
       LEG_30A.map(x => legRow('leg30-' + x.v, 'data-bind="leg.a30.' + x.v + '"', x, T.leg.a30[x.v])).join('') +
       '<details class="defs s20"><summary>What is the s 20(1) urgency test?</summary><div class="stat">' + S20_BRIEF.map(([c, x]) => '<p' + (c ? ' class="' + c + '"' : '') + '>' + esc(x) + '</p>').join('') + '</div></details>');
-    h += set('s 30B: matters considered', 'Tick each matter police considered. Ticks are shared with the checklist.',
+    h += set('s 30B: matters considered', 'Tick each matter police considered.',
       PO_30B.map(x => legRow('leg30b-' + x.v, 'data-s30b="' + x.v + '"', x, S.po30b[x.v])).join(''));
   }
   return h + fld(legShow() ? 'Further detail' : 'Reason', 'act.reasons', { area: true, rows: 3, req: cadExtraReq(), hint: legShow() ? 'Prints after the ticked reasons.' + (cadExtraReq() ? '' : ' Optional.') : 'Why police did not issue a police order.' });
@@ -2319,7 +2324,7 @@ function paneAct() {
   if (s62Show(S)) {
     ro.push('<li>Safety concerns held for the victim and/or children: ' + (S.safety ? yn(S.safety).toLowerCase() : 'not answered') + '</li>');
     ro.push('<li>Action taken (s 62C): ' + (S.act62C ? ACT_SHORT[S.act62C] : 'not yet recorded') + '</li>');
-    ro.push('<li>s 30B matters considered: ' + count(S.po30b) + ' of ' + PO_30B.length + '</li>');
+    if (s30bMain(S)) ro.push('<li>s 30B matters considered: ' + count(S.po30b) + ' of ' + PO_30B.length + '</li>');
   }
   let h = '<h3>Actions and referrals</h3><div class="ro"><b>From the checklist</b><ul>' + ro.join('') + '</ul></div>';
   if (S.entry.roa62B && S.entryMode === 'approved') h += fld('Senior officer who approved the s 62B entry', 'act.entrySO', { req: true, hint: 'Rank, name and regimental number (s 62D).' });
@@ -2512,7 +2517,7 @@ function actionLines(s, noReasons) {
     if (s.act62C === 'tel') al.push('Telephone application made to an authorised magistrate (s18(1)(a) ROA).');
     if (s.act62C === 'fvro') al.push('FVRO application made on the person’s behalf (s24A(1)(b) ROA).');
     if (s.act62C === 'reasons' && !noReasons) al.push('Reason an FVRO or police order was not sought (s62C(c) ROA): ' + (reasonText() || '[reason]'));
-    const m = QDEF.po30b.opts.filter(x => s.po30b[x.v]).map(x => lc(x.label));
+    const m = s30bMain(s) ? QDEF.po30b.opts.filter(x => s.po30b[x.v]).map(x => lc(x.label)) : [];
     if (m.length) al.push('Matters considered (s30B ROA): ' + m.join('; ') + '.');
     if (A.poNotes.trim() && s.act62C && s.act62C !== 'reasons') al.push(sentence(A.poNotes));
   }
@@ -2914,6 +2919,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 29, d: '28/12/2026', items: ['The s 30B matters are asked for once. The main screen shows them only when a police order, telephone application or FVRO application is selected. For a CAD write-off, they sit in the template.'] },
   { v: 28, d: '28/12/2026', items: ['“Not applicable” added to the s 5A conduct question, for when no conduct is reported or observed.', 'Ticking it clears any s 5A conduct and s 62A triggers, and ticks the two s 5A reasons in the CAD write-off.'] },
   { v: 27, d: '28/12/2026', items: ['The new icon now works inside the app. Its three branches (CAD write-off, IR, FVIR) sit on the outcome card and in the bottom bar, and the branch to the outcome lights up in gold.', 'The header shows the new icon.', 'With an officer override, the recommended branch stays dashed beside the one chosen.'] },
   { v: 26, d: '28/12/2026', items: ['New app icon: FV above one line that branches to three outcomes. If the old icon stays on your Home Screen, remove the app and add it again.'] },
