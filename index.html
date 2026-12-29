@@ -840,7 +840,7 @@ function el(tag, attrs, ...kids) {
 const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /* ---------- state ---------- */
-const CHECK_KEYS = ['bailpo', 'entryAct', 'fv', 'fvx', 'trig', 'entry', 'entryRpt', 'ftr', 'po30b'];
+const CHECK_KEYS = ['brpo', 'entryAct', 'fv', 'fvx', 'trig', 'entry', 'entryRpt', 'ftr', 'po30b'];
 function blank() {
   const s = { ov: { on: false, to: '', why: '' }, incident: null, found: null, relCat: null, rel: null, entryMode: null, offence: null, offences: [], safety: null, act62C: null, elderAuto: false };
   for (const k of CHECK_KEYS) s[k] = {};
@@ -883,16 +883,16 @@ const BR = {
 const isAlleged = s => !!BR[s.incident];
 const isBreach = s => isAlleged(s) && s.found === 'yes';
 const noBreach = s => isAlleged(s) && s.found === 'no';
-/* breach of an FVRO or police order: the order is already in place, so the s 5A, s 62A and s 62C steps are skipped.
-   Protective bail is treated the same way, but the officer can opt in to those steps to consider a police order or an application (bailpo). */
+/* A breach that occurred: an order or protective bail is already in place, so the s 5A, s 62A and s 62C steps are skipped.
+   The officer can opt back in to those steps (brpo) to consider a police order or an application, or to record reasons for neither.
+   isOrderBr is a breach of an FVRO or police order, which has an order number and numbered conditions. */
 const isOrderBr = s => isBreach(s) && s.incident !== 'bail';
 const offYes = s => s.offence === 'yes';
 const FTR_KEYS = ['alert', 'elder', 'hbv', 'child', 'sfvo'];
 const ftrAny = s => FTR_KEYS.some(k => s.ftr[k]);
 const ftrDone = s => ftrAny(s) || !!s.ftr.none;
 const kidsExp = s => !!s.ftr.child;
-const isBailBr = s => isBreach(s) && s.incident === 'bail';
-const s62Show = s => fam(s) && !isOrderBr(s) && !(isBailBr(s) && !s.bailpo.on);
+const s62Show = s => fam(s) && !(isBreach(s) && !s.brpo.on);
 const poIssued = s => s62Show(s) && s.act62C === 'po';
 /* breach of police order is the only offence recorded */
 const bpoOnly = s => s.incident === 'po' && isBreach(s) && s.offences.length === 1 && !!s.offences[0].auto;
@@ -1217,9 +1217,9 @@ const QDEF = {
     hint: 'No safety concerns is the primary reason for not issuing a police order.', opts: YN },
   po30b: { kind: 'check', node: 'proc', title: 'Matters considered', ref: 's 30B',
     hint: 'Apply these to the decision and to the terms of any order. Paragraph (d) is deleted. Optional.', opts: PO_30B },
-  bailpo: { kind: 'check', node: 'proc', title: 'Police order or application', ref: 's 62C', show: s => fam(s) && isBailBr(s),
-    hint: 'Optional. Protective bail is already in place. Tick this if police are also considering an order.',
-    opts: [{ v: 'on', label: 'Consider a police order or an FVRO application' }] },
+  brpo: { kind: 'check', node: 'proc', title: 'Police order or application', ref: 's 62C', show: s => fam(s) && isBreach(s),
+    hint: 'Optional. An order or protective bail is already in place. Tick this to consider a new order, or to record why police did not seek one.',
+    opts: [{ v: 'on', label: 'Consider a police order or an application, or record reasons for neither' }] },
   act62C: { kind: 'select', node: 'proc', title: 'Action taken', ref: 's 62C', show: s62Show, placeholder: 'Select the action…',
     opts: () => ACT62C.map(o => ({ v: o.v, label: o.label + ' (' + o.ref + ')' })) }
 };
@@ -1245,7 +1245,7 @@ const LANES = [
       { t: 'auto', show: isBreach, text: 'Is an offence being recorded for this incident?', ans: () => 'Yes', sub: 'Set by incident type' },
       { t: 'offences' },
       { t: 'q', id: 'ftr' },
-      { t: 'q', id: 'bailpo' },
+      { t: 'q', id: 'brpo' },
       { t: 'anchor', id: 'anchorA' },
       { t: 'step', outcome: true, show: s => P(s) === 'cad', text: 'Finalise in CAD (CAD write-off)' },
       { t: 'step', outcome: true, show: s => P(s) === 'fvir', text: 'Create FVIR', tone: () => 'ip' },
@@ -1560,12 +1560,10 @@ function flags(s) {
     if (s.ftr.elder) f('apply', 'Elder abuse in a relationship of trust: submit an FVIR on every occasion.', 'FV reporting');
     else f('out', 'A trust relationship outside the family falls within the FV reporting requirements only where elder abuse is identified. Tick elder abuse or change the relationship.', 'FV reporting');
     f('apply', 'Police orders and FVROs depend on family violence, which needs a family relationship. A VRO covers personal violence by a person outside the family.', 'ROA s 4, 5A, 6, 30A');
-  } else if (isOrderBr(s)) {
-    f('apply', 'Breach incident: the s 5A, s 62A and s 62C steps are skipped. Offence auto-selected: ' + OFFX[BR[s.incident].off].name + ' (s ' + OFFX[BR[s.incident].off].sec + ').', 'ROA s 61');
-    f('apply', 'Defences to a breach charge: family dispute resolution; a legal practitioner or consensual dispute resolution; action under a child welfare law; attending a court hearing; an emergency.', 'ROA s 62');
-    f('apply', 'Bail: where the accused is on bail for another serious offence, police cannot grant bail in an urban area, and outside an urban area bail is refused unless there are exceptional reasons. Otherwise, having regard to victim safety, consider protective bail conditions or refusing bail.', 'Bail Act s 16A; Sch 1 Pt C cl 3A');
-  } else if (isBailBr(s) && !s62Show(s)) {
-    f('apply', 'Breach of protective bail: the offence is selected for you, and the s 5A, s 62A and s 62C steps are skipped. Where police investigated family violence under s 62A, s 62C still calls for an order, an application, or written reasons for neither. Tick “Consider a police order or an FVRO application” to record it.', 'Bail Act s 51(2a), ROA s 62C');
+  } else if (isBreach(s) && !s62Show(s)) {
+    f('apply', 'Breach incident: the s 5A, s 62A and s 62C steps are skipped. Offence auto-selected: ' + OFFX[BR[s.incident].off].name + ' (' + BR[s.incident].sec + ').', BR[s.incident].sec);
+    f('apply', 'Where police investigated family violence under s 62A, s 62C still calls for an order, an application, or written reasons for neither. Tick the “Police order or application” box to record it.', 'ROA s 62C');
+    if (isOrderBr(s)) f('apply', 'Defences to a breach charge: family dispute resolution; a legal practitioner or consensual dispute resolution; action under a child welfare law; attending a court hearing; an emergency.', 'ROA s 62');
     f('apply', 'Bail: where the accused is on bail for another serious offence, police cannot grant bail in an urban area, and outside an urban area bail is refused unless there are exceptional reasons. Otherwise, having regard to victim safety, consider protective bail conditions or refusing bail.', 'Bail Act s 16A; Sch 1 Pt C cl 3A');
   } else if (fvInd(s)) {
     const paras = [s.fv.a ? '(1)(a)' : null, s.fv.b ? '(1)(b)' : null, any(s.fvx) ? '(2) examples' : null].filter(Boolean).join(', ');
@@ -1576,7 +1574,11 @@ function flags(s) {
     else f('ok', 'Section 5A not applicable: no conduct reported or observed', 's 5A');
   } else f('warn', 'No s 5A conduct ticked. Police orders and the s 62A duty depend on family violence.', 's 5A, 30A, 62A');
 
-  if (isBailBr(s) && s62Show(s)) f('apply', 'Breach of protective bail: the offence is selected for you. Police are also considering an order or an application.', 'Bail Act s 51(2a), ROA s 62C');
+  if (isBreach(s) && s62Show(s)) {
+    f('apply', 'Breach incident. Offence auto-selected: ' + OFFX[BR[s.incident].off].name + ' (' + BR[s.incident].sec + '). Police are also considering an order or an application.', BR[s.incident].sec);
+    if (isOrderBr(s)) f('apply', 'Defences to a breach charge: family dispute resolution; a legal practitioner or consensual dispute resolution; action under a child welfare law; attending a court hearing; an emergency.', 'ROA s 62');
+    f('apply', 'Bail: where the accused is on bail for another serious offence, police cannot grant bail in an urban area, and outside an urban area bail is refused unless there are exceptional reasons. Otherwise, having regard to victim safety, consider protective bail conditions or refusing bail.', 'Bail Act s 16A; Sch 1 Pt C cl 3A');
+  }
   if (noBreach(s)) {
     f('ok', 'Alleged ' + BR[s.incident].name + ' did not occur: no offence recorded for it. The template asks for the reasons.', BR[s.incident].sec);
     if (s.incident !== 'bail') f('apply', 'The protected person starting or agreeing to contact does not rule out a breach. Consent is not one of the s 62 defences.', 'ROA s 61B, 62');
@@ -1737,8 +1739,8 @@ function oneForce(s) {
     { q: 'Is an offence being recorded for this Incident?', a: yn2(off) }
   ];
   if (off) R.push({ q: 'Is this a Breach Police Order offence only Incident?', a: yn2(bpoOnly(s)) });
-  if (!off || !bpoOnly(s)) R.push({ q: 'Police Order made at this incident?', a: isOrderBr(s) ? 'No' : yn2(poIssued(s) ? true : !s62Show(s) || s.act62C ? false : null),
-    n: isOrderBr(s) ? 'Select Yes if police made a new order at this incident.' : '' });
+  if (!off || !bpoOnly(s)) R.push({ q: 'Police Order made at this incident?', a: isBreach(s) && !s62Show(s) ? 'No' : yn2(poIssued(s) ? true : !s62Show(s) || s.act62C ? false : null),
+    n: isBreach(s) && !s62Show(s) ? 'Select Yes if police made a new order at this incident.' : '' });
   const k = recKey(s), diff = ovr && s.ov.to && s.ov.to !== k, FV = 'Incident Report (Family Violence)';
   if (k) R.push({ q: 'Recommended Outcome should show', out: k === 'cad' ? 'Suitable for CAD Write Off' : outcome(s).sub });
   if (k === 'fvir' && !bpoOnly(s)) { if (diff) R.push({ q: 'Your override is ' + OV_NAME[s.ov.to], out: 'OneForce Core gives no option to change this outcome' }); return R; }
@@ -1975,7 +1977,7 @@ const T0 = () => ({
   /* alleged breach that did not occur: what was alleged, the reasons ticked, the s 62 defence and what police checked. bailC is the protective bail condition */
   na: { what: '', r: { nb: false, pp: false, np: false, nh: false, se: false, df: false }, def: '', chk: '' }, bailC: '',
   /* CAD write-off: ticked reasons under s 5A and s 30A. s 30B ticks live in S.po30b, shared with the main screen */
-  leg: { a5: { a: false, b: false, p: false, ch: false }, a30: { a1: false, a2: false, b1: false, b2: false, n: false, u: false } },
+  leg: { a5: { a: false, b: false, p: false, ch: false }, a30: { a1: false, a2: false, b1: false, b2: false, n: false, x: false, u: false } },
   risk: { kidsD: '', fa: '', faOther: '', faLic: '', faD: '', faSz: '', faAuth: { b62: false, e62: false, s14: false, fa346: false, oth: false }, faGr: { a: false, b: false, c: false, d: false }, fa347: false, faOthT: '', faFrom: '', faItems: '', faTold: false, faRcpt: false, faRcptNo: '', faIr: '', faNoWhy: '' },
   act: { entrySO: '', entryWhy: '', entrySO133: '', boNum: '', br: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, c5: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, poNum: '', poHrs: '72', poInc: false, poSrvDate: '', poSrvTime: '', rptNo: false, crisis: false, r: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, c5: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, reasons: '', poNotes: '', advice: '', other: '' },
   fvi: fviBlank(),
@@ -2278,6 +2280,7 @@ const LEG_30A = [
   { v: 'b1', label: 'No reasonable grounds, for police or anyone else, to apprehend that family violence will be committed', ref: 's 30A(1)(b)(i)' },
   { v: 'b2', label: 'No reasonable grounds, for police or anyone else, to apprehend that a child will be exposed to family violence', ref: 's 30A(1)(b)(ii)' },
   { v: 'n', label: 'A police order is not necessary to ensure a person’s safety', ref: 's 30A(1)' },
+  { v: 'x', label: '', ref: 's 30A(1)' },
   { v: 'u', label: 'No reasonable belief that the case meets the urgency criteria in s 20(1)(a) or (b)', ref: 's 30A(1), 20(1)' }
 ];
 /* s 20 in brief, for the red tab under the s 20(1) tick box */
@@ -2293,7 +2296,12 @@ const LEG_30B = { a: 'the need to protect a person from family violence', b: 'th
 const legFv = s => fvInd(s) || any(s.trig) || offYes(s) || isBreach(s) || !!(s.ftr.elder || s.ftr.hbv || s.ftr.child);
 const legKid = s => kidsExp(s) || !!s.fvx.child;
 /* where family violence or a child's exposure is already recorded, the ground left is whether it is likely again */
-const legLabel = x => (x.v === 'a1' && legFv(S) ? 'No reasonable belief that the person is likely to commit family violence again' : x.v === 'a2' && legKid(S) ? 'No reasonable belief that a child is likely to be exposed to family violence again' : x.label);
+/* "not necessary" because something already protects the person. A person who was not bound by the order or on bail has nothing in place, so it is not offered then. */
+const LEG_X = { fvro: 'an FVRO is already in place and gives longer protection than a police order', po: 'a police order is already in place', bail: 'protective bail is already in place and gives longer protection than a police order' };
+const legX = () => (noBreach(S) && T.na.r.nb ? '' : LEG_X[S.incident] || LEG_X.bail);
+const leg30A = () => LEG_30A.filter(x => x.v !== 'x' || legX());
+const legNec = () => T.leg.a30.n || (T.leg.a30.x && !!legX());
+const legLabel = x => (x.v === 'x' ? 'Not necessary, because ' + legX() : x.v === 'a1' && legFv(S) ? 'No reasonable belief that the person is likely to commit family violence again' : x.v === 'a2' && legKid(S) ? 'No reasonable belief that a child is likely to be exposed to family violence again' : x.label);
 const legShow = () => fam(S) && !poIssued(S);
 const leg5A = () => legShow() && !legFv(S);
 const listAnd = (a, sep) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + sep + a[a.length - 1]);
@@ -2315,7 +2323,7 @@ function legLines() {
   if (G.b2) app.push('that a child will be exposed to family violence');
   if (bel.length) g.push('Police held no reasonable belief ' + bel.join(', or ') + '.');
   if (app.length) g.push('Police identified no reasonable grounds, for police or anyone else, to apprehend ' + app.join(', or ') + '.');
-  if (G.n) g.push('A police order was not necessary to ensure the safety of any person.');
+  if (legNec()) g.push('A police order was not necessary to ensure the safety of any person' + (G.x && legX() ? ', because ' + legX() : '') + '.');
   if (G.u) g.push('Police held no reasonable belief that the case met the urgency criteria in s 20(1)(a) or (b).');
   if (g.length) L.push('s 30A: ' + g.join(' '));
   const m = PO_30B.filter(x => S.po30b[x.v]).map(x => LEG_30B[x.v]);
@@ -2336,7 +2344,7 @@ function legMissing() {
   const m = [], A = T.leg.a5, G = T.leg.a30;
   if (poIssued(S)) return m;
   if (leg5A() && !(A.a && A.b)) m.push('s 5A reasons: tick (1)(a) and (1)(b)');
-  if (legShow() && !(G.n || G.u || (G.a1 && G.a2 && G.b1 && G.b2))) m.push('s 30A reasons: tick one of the last two boxes, or all four grounds');
+  if (legShow() && !(legNec() || G.u || (G.a1 && G.a2 && G.b1 && G.b2))) m.push('s 30A reasons: tick one of the last ' + (legX() ? 'three' : 'two') + ' boxes, or all four grounds');
   if (cadExtraReq() && !cadExtra()) m.push((isCadFmt() ? 'Reason why police order not issued' : 'Reason an FVRO or police order was not sought') + (fam(S) ? ': further detail' : ''));
   return m;
 }
@@ -2353,8 +2361,8 @@ function legPane() {
     if (leg5A()) h += set('s 5A: not family violence' + req, 'Family violence is either (1)(a) or (1)(b), so tick both to rule it out. If any of this did occur, tick it in the checklist instead.' + (S.fv.na && T.leg.a5.a && T.leg.a5.b ? ' Both are ticked because the checklist marks s 5A as not applicable.' : ''),
       LEG_5A.map(x => legRow('leg5-' + x.v, 'data-bind="leg.a5.' + x.v + '"', x, T.leg.a5[x.v])).join(''));
     else h += '<div class="ro">The checklist records family violence conduct, a trigger or an offence, so the s 5A reasons are not offered. Rely on s 30A and s 30B.</div>';
-    h += set('s 30A: grounds for a police order not met' + req, 'An order needs one of the first four grounds, must be necessary for a person’s safety, and must meet the s 20(1) urgency criteria. Tick either of the last two boxes, or all four grounds, to rule it out.',
-      LEG_30A.map(x => legRow('leg30-' + x.v, 'data-bind="leg.a30.' + x.v + '"', x, T.leg.a30[x.v])).join('') +
+    h += set('s 30A: grounds for a police order not met' + req, 'An order needs one of the first four grounds, must be necessary for a person’s safety, and must meet the s 20(1) urgency criteria. Tick one of the last ' + (legX() ? 'three' : 'two') + ' boxes, or all four grounds, to rule it out.',
+      leg30A().map(x => legRow('leg30-' + x.v, 'data-bind="leg.a30.' + x.v + '"', x, T.leg.a30[x.v])).join('') +
       '<details class="defs s20"><summary>What is the s 20(1) urgency test?</summary><div class="stat">' + S20_BRIEF.map(([c, x]) => '<p' + (c ? ' class="' + c + '"' : '') + '>' + esc(x) + '</p>').join('') + '</div></details>');
     h += set('s 30B: matters considered', 'Tick each matter police considered.',
       PO_30B.map(x => legRow('leg30b-' + x.v, 'data-s30b="' + x.v + '"', x, S.po30b[x.v])).join(''));
@@ -2418,7 +2426,7 @@ function naPaneB() {
   if (!noBreach(S)) return '';
   const bail = S.incident === 'bail', R = T.na.r;
   return '<fieldset class="fld leg"><legend class="l">' + naHead() + ' <span class="req" aria-hidden="true">*</span></legend><span class="h">' + (bail ? 'Tick what the investigation found.' : 'Tick what the investigation found. The protected person starting or agreeing to contact does not rule out a breach.') + '</span><div class="chk-list">' +
-    NA_OPTS().map(x => legRow('na-' + x.v, 'data-bind="na.r.' + x.v + '"' + (x.v === 'df' || x.v === 'pp' ? ' data-rr="1"' : ''), x, R[x.v])).join('') + '</div></fieldset>' +
+    NA_OPTS().map(x => legRow('na-' + x.v, 'data-bind="na.r.' + x.v + '"' + (x.v === 'df' || x.v === 'pp' || x.v === 'nb' ? ' data-rr="1"' : ''), x, R[x.v])).join('') + '</div></fieldset>' +
     (!bail && R.df ? fld('Which s 62 defence', 'na.def', { req: true, select: Object.assign({ '': 'Select the defence…' }, Object.fromEntries(Object.entries(S62_DEF).map(([k, l]) => [k, cap(l)]))), hint: 'The Act leaves this defence for the court to decide, so record the facts that support it below.' }) : '') +
     (bail && R.pp ? '<div class="ro">The person may still have breached another bail condition. Consider s 54 of the Bail Act.</div>' : '') +
     fld('What police checked', 'na.chk', { area: true, rows: 3, req: true, hint: bail ? 'Full sentences. For example: Police checked the bail undertaking and viewed CCTV from the shop.' : 'Full sentences. For example: Police checked the FVRO, which permits text messages about the children.' });
@@ -3138,7 +3146,7 @@ const EXAMPLES = [
   { id: 'ex17', name: 'Adult brothers, alleged breach of protective bail, someone else responsible', expect: 'cad', show: 'the same path for protective bail, under s 51(2a) of the Bail Act.', load() {
     Object.assign(S, { relCat: 'ext', rel: 'sibling', safety: 'no', act62C: 'reasons' }); exIncident('bail', 'no');
     S.fv = { na: true }; S.ftr = { none: true }; S.po30b = { a: true, g: true };
-    Object.assign(T.leg.a5, { a: true, b: true }); Object.assign(T.leg.a30, { a1: true, n: true });
+    Object.assign(T.leg.a5, { a: true, b: true }); Object.assign(T.leg.a30, { a1: true, x: true });
     T.people = [exP('Dean', 'Test', '1984-06-21', 'victim'), exP('Craig', 'Test', '1987-03-12', 'other')];
     T.relD = 'Dean and Craig are adult brothers who live apart. Craig is on bail for an assault on Dean';
     T.bailC = 'Not to contact or approach Dean Test, directly or indirectly';
@@ -3182,6 +3190,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 38, d: '29/12/2026', items: ['FVRO and police order breaches now have the same optional tick box as protective bail, to consider a new order or application or to record reasons for neither, with a reminder about s 62C.', 'New s 30A reason: a police order was not necessary because protective bail, an FVRO or a police order is already in place.'] },
   { v: 37, d: '29/12/2026', items: ['Breach of protective bail: the s 5A, s 62A and s 62C steps are now skipped, as they are for an FVRO or police order breach. An optional tick box brings them back for an officer who wants to consider a police order or an FVRO application.'] },
   { v: 36, d: '29/12/2026', items: ['New question for breach jobs: did the investigation find a breach occurred? If it did not, no offence is recorded and the narrative covers what was alleged and why no offence was identified, under s 61 or s 62 of the Restraining Orders Act or s 51(2a) of the Bail Act.', 'New incident type: breach of protective bail.', 'CAD write-off: an officer override and its rationale now print in the narrative.', '2 new examples: an alleged breach of FVRO and an alleged breach of protective bail that did not occur.'] },
   { v: 35, d: '28/12/2026', items: ['“Select in OneForce Core”: removed the Proceed question where OneForce recommends Incident Report (Family Violence), because OneForce does not ask it there. If an officer overrides that outcome, the list says OneForce gives no option to change it.'] },
