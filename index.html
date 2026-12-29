@@ -535,7 +535,7 @@ details.more[open] > .opts { padding: 0; gap: 1px; background: var(--line); }
 .fld .req { color: var(--out); }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: end; }
 @media (max-width: 520px) { .grid2:not(.keep) { grid-template-columns: minmax(0, 1fr); } .grid2 > span:empty { display: none; } }
-.pblurb { margin: -8px 0 0; font-size: 16px; line-height: 1.5; color: var(--ink-2); }
+.pblurb { margin: -4px 0 0; font-size: 16px; line-height: 1.5; color: var(--ink-2); }
 .pblurb b { color: var(--ink); }
 .person { display: grid; gap: 16px; padding: 16px 14px; border: 1px solid var(--line-2); border-radius: var(--r-l); background: var(--surface-2); }
 .person-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 38px; font-size: 18px; font-weight: 750; }
@@ -588,6 +588,33 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 .fld .rtext input.inl.addr { width: 30ch; }
 .rrow textarea { min-height: 68px; }
 
+/* One Paste button: the bar above Back and Next, and the list of pasted items */
+.pswitch .set-seg { background: var(--surface-2); }
+.set-seg.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tpl-paste { flex: none; display: flex; gap: 8px; padding: 10px var(--pad) 0; border-top: 1px solid var(--line); background: var(--surface); }
+.tpl-paste + .tpl-foot { border-top: 0; }
+.tpl-paste .btn { min-height: 48px; font-size: 16px; }
+.tpl-paste .btn.soft { flex: 1; }
+.tpl-paste .btn.todo { background: var(--warn-soft); border-color: var(--warn); }
+.clip-card #clipBody { display: grid; gap: 14px; }
+.clip { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line-2); border-radius: var(--r-l); background: var(--surface-2); }
+.clip p, .clip h3 { margin: 0; }
+.clip-t { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; white-space: pre-line; overflow-wrap: anywhere; color: var(--ink) !important; font-size: 16px !important; line-height: 1.45; }
+.clip-n { font-size: 17px !important; line-height: 1.4; color: var(--ink) !important; }
+.clip-n span { display: block; font-size: 15px; color: var(--ink-2); }
+.clip-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.clip-roles .btn { min-height: 48px; padding: 6px 10px; }
+.clip-roles .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.clip-to { display: grid; gap: 10px; }
+.clip-to h3 { margin: 4px 0 -4px; font-size: 15px; font-weight: 650; color: var(--ink-2); }
+.clip-to .miss { margin: 0; }
+.clip-to .miss > button { min-height: 48px; font-size: 16px; }
+.clip-to .miss > button:disabled { color: var(--ink-3); }
+.clip-to .miss > button:disabled span { text-decoration: none; color: var(--ink-3); }
+.clip-act { display: flex; flex-wrap: wrap; gap: 8px; }
+.clip-ok { font-size: 15px; font-weight: 650; color: var(--ok) !important; }
+.clip-in { min-height: 120px !important; }
+
 /* ---------- Sheets and toast ---------- */
 .sheet { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: var(--scrim); }
 .sheet-card { width: 100%; max-width: 560px; display: grid; gap: 14px; padding: 20px var(--pad); background: var(--surface); border-radius: var(--r-l); box-shadow: var(--shadow); }
@@ -622,7 +649,8 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 .clog ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 15px; color: var(--ink-2); }
 .set-foot { position: sticky; bottom: 0; margin: 4px calc(-1 * var(--pad)) 0; padding: 12px var(--pad) calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); }
 .set-foot .btn { width: 100%; min-height: 50px; font-size: 16px; }
-.toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 70; padding: 11px 18px; border-radius: var(--r); background: var(--ink); color: var(--surface); font-size: 15px; font-weight: 650; box-shadow: var(--shadow); max-width: calc(100vw - 32px); }
+.toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 70; padding: 11px 18px; border-radius: var(--r); background: var(--ink); color: var(--surface); font-size: 15px; font-weight: 650; box-shadow: var(--shadow); width: max-content; max-width: calc(100vw - 32px); pointer-events: none; }
+#tpl:not([hidden]):has(#tplPaste:not([hidden])) ~ .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 
 /* Copy buttons: a 'Copied' tick after copying */
 .btn.is-copied { background: var(--ok) !important; border-color: var(--ok); color: var(--surface); }
@@ -648,7 +676,7 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 .views label:has(input:focus-visible) { outline: 3px solid var(--nip); outline-offset: 2px; }
 
 /* High contrast: thicker lines, and an outline on whatever is chosen */
-:root[data-contrast="high"] :is(.btn, .opts, .yn, .rlist, .miss, .q-sel, .q-text, .fld input, .fld select, .fld textarea, .person, .set-row, .set-seg, .fold-body, .out, .off-card, .fa-wrap) { border: 2px solid var(--line); }
+:root[data-contrast="high"] :is(.btn, .opts, .yn, .rlist, .miss, .q-sel, .q-text, .fld input, .fld select, .fld textarea, .person, .set-row, .set-seg, .fold-body, .out, .off-card, .fa-wrap, .clip) { border: 2px solid var(--line); }
 :root[data-contrast="high"] :is(.opts, .yn, .rlist, .miss) { gap: 2px; }
 :root[data-contrast="high"] :is(.opt.on, .yn label.on, .rrow.on) { outline: 3px solid var(--navy); outline-offset: -5px; }
 :root[data-contrast="high"] .top .btn, :root[data-contrast="high"] .tpl-head .btn { border-color: var(--lane-ink); }
@@ -729,7 +757,7 @@ details.pedit[open] > summary { margin-bottom: 14px; }
     <section id="checks" aria-label="Act checks"></section>
     <section id="outcome" aria-label="Recommended outcome"><div class="out final"><div id="ocTop" aria-live="polite"></div><div id="ocOne"></div><div id="ocRoute"></div><div id="ovBox" class="ov"></div><div class="out-foot" id="ocFoot"></div></div></section>
     </div>
-    <details class="src"><summary>About this application</summary><div class="src-in"><p>This application has been created with the WAPOL Family Violence reporting requirements (FVIR, IR or CAD) as its base.</p><p>This application was created as a proof of concept for what can be updated/amended in WAPOL's OneForce Core application, when officers attend to alleged Family Violence incidents.</p><p>The workflows have been designed to conform to relevant legislation and such legislative requirements; enabling officers to complete their attendance write-ups in an efficient, yet comprehensive manner.</p><p>The application has been designed to assist officers in their decision making and to reinforce an effective response to Family Violence Incidents, while reducing administrative and supervisor burdens.</p><p>Nothing you tick, type or generate within this application is sent or saved anywhere; all content clears when the application is closed or a new workflow is started. The only thing kept on the phone is your display settings (view, colours and animations).</p></div></details>
+    <details class="src"><summary>About this application</summary><div class="src-in"><p>This application has been created with the WAPOL Family Violence reporting requirements (FVIR, IR or CAD) as its base.</p><p>This application was created as a proof of concept for what can be updated/amended in WAPOL's OneForce Core application, when officers attend to alleged Family Violence incidents.</p><p>The workflows have been designed to conform to relevant legislation and such legislative requirements; enabling officers to complete their attendance write-ups in an efficient, yet comprehensive manner.</p><p>The application has been designed to assist officers in their decision making and to reinforce an effective response to Family Violence Incidents, while reducing administrative and supervisor burdens.</p><p>Nothing you tick, type or generate within this application is sent or saved anywhere; all content clears when the application is closed or a new workflow is started. The only thing kept on the phone is your settings (view, colours, animations and how you paste).</p></div></details>
   </section>
 </main>
 
@@ -768,7 +796,12 @@ details.pedit[open] > summary { margin-bottom: 14px; }
     </div></div>
     <label class="set-row" for="setHc"><span>High contrast</span><input type="checkbox" switch id="setHc"></label>
     <label class="set-row" for="setAnim"><span>Animations</span><input type="checkbox" switch id="setAnim"></label>
-    <p class="set-note">These display settings stay on this phone. Job details are never saved.</p>
+    <h3>Pasting</h3>
+    <div class="set-seg two" role="radiogroup" aria-label="Pasting">
+      <label><input type="radio" name="setPaste" value="box"><span>Box by box</span></label>
+      <label><input type="radio" name="setPaste" value="one"><span>One button (trial)</span></label>
+    </div>
+    <p class="set-note">These settings stay on this phone. Job details are never saved.</p>
     <h3>App version</h3>
     <div class="set-ver" id="setVer"></div>
     <h3>Change log</h3>
@@ -784,11 +817,19 @@ details.pedit[open] > summary { margin-bottom: 14px; }
     </header>
     <nav class="tpl-steps" id="tplSteps" aria-label="Template steps"></nav>
     <div class="tpl-body" id="tplBody"></div>
+    <div class="tpl-paste" id="tplPaste" hidden></div>
     <footer class="tpl-foot">
       <button class="btn" type="button" id="tplBack">Back</button>
       <span class="grow"></span>
       <button class="btn primary" type="button" id="tplNext">Next</button>
     </footer>
+  </div>
+</div>
+<div class="sheet" id="clipSheet" hidden>
+  <div class="sheet-card set-card clip-card" role="dialog" aria-modal="true" aria-labelledby="clipTitle">
+    <h2 id="clipTitle" tabindex="-1">Pasted items</h2>
+    <div id="clipBody"></div>
+    <div class="set-foot"><button class="btn" type="button" id="clipClose">Close</button></div>
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
@@ -811,7 +852,7 @@ const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce
 const DISP_KEY = 'fv-display', ACCENTS = { navy: '#2F4B6E', teal: '#1F6B6B', charcoal: '#3A4047', burgundy: '#7A2E3B', green: '#2E6B3F' }, VIEWS = ['simple', 'patrol', 'night'];
 const DISP = (() => {
   let d = {}; try { d = JSON.parse(localStorage.getItem(DISP_KEY) || '{}') || {}; } catch (_) {}
-  return { view: VIEWS.includes(d.view) ? d.view : 'simple', anim: document.documentElement.getAttribute('data-anim') === 'off' ? 'off' : 'on', theme: d.theme === 'light' || d.theme === 'dark' ? d.theme : 'auto', accent: ACCENTS[d.accent] ? d.accent : 'navy', contrast: d.contrast === 'high' ? 'high' : 'normal' };
+  return { view: VIEWS.includes(d.view) ? d.view : 'simple', anim: document.documentElement.getAttribute('data-anim') === 'off' ? 'off' : 'on', theme: d.theme === 'light' || d.theme === 'dark' ? d.theme : 'auto', accent: ACCENTS[d.accent] ? d.accent : 'navy', contrast: d.contrast === 'high' ? 'high' : 'normal', paste: d.paste === 'one' ? 'one' : 'box' };
 })();
 const animOn = () => DISP.anim === 'on';
 function dispApply() {
@@ -1971,7 +2012,7 @@ function summary() {
 
 /* ---------- template workflow ---------- */
 const ROLES = { victim: 'Victim', other: 'Suspect / other party', child: 'Child', witness: 'Witness', otherp: 'Other' };
-const blankPerson = role => ({ paste: '', first: '', mid: '', last: '', dob: '', ed: false, role, phone: '', rel: '', present: '', fa: { own: false, present: false, inv: false } });
+const blankPerson = role => ({ paste: '', auto: { dob: '', phone: '' }, first: '', mid: '', last: '', dob: '', ed: false, role, phone: '', rel: '', present: '', fa: { own: false, present: false, inv: false } });
 const T0 = () => ({
   addr: '', cadText: '',
   relD: '',
@@ -1986,7 +2027,8 @@ const T0 = () => ({
   act: { entrySO: '', entryWhy: '', entrySO133: '', boNum: '', br: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, c5: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, poNum: '', poHrs: '72', poInc: false, poSrvDate: '', poSrvTime: '', rptNo: false, crisis: false, r: { c1: false, c2: false, c2addr: '', c2m: '', c3: false, c3m: '', c4: false, c5: false, x1: false, x1t: '', x2: false, x2t: '', x3: false, x3t: '' }, reasons: '', poNotes: '', advice: '', other: '' },
   fvi: fviBlank(),
   fviOut: { text: '', edited: false },
-  text: '', edited: false
+  text: '', edited: false,
+  clips: [] /* one Paste button: what has been pasted into the app for this job */
 });
 /* FV information: question wording and options as they appear in the OneForce Core FV Information tab */
 const FVI = [
@@ -2073,7 +2115,7 @@ const nameOf = x => [x.first.trim(), String(x.mid || '').trim(), x.last.trim().t
      DOB: 25/12/1976 (49 Male)
      Current Address: ...
      Primary Phone Number: ...
-   Reads the name and date of birth whether the labels arrive on separate lines or run together on one line. */
+   Reads the name, date of birth and phone number whether the labels arrive on separate lines or run together on one line. */
 const PASTE_NEXT = '(?=\\s*(?:Full Name|DOB|Date of Birth|Current Address|Primary Phone Number)\\s*:|\\n|$)';
 function parsePerson(txt) {
   const t = String(txt || '').replace(/\r/g, ''), out = {};
@@ -2091,12 +2133,19 @@ function parsePerson(txt) {
   }
   const db = t.match(/(?:DOB|Date of Birth)\s*:\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/i);
   if (db) { const d = +db[1], m = +db[2]; if (d >= 1 && d <= 31 && m >= 1 && m <= 12) out.dob = db[3] + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+  const ph = [...t.matchAll(/Phone Number[ \t]*:[ \t]*([+(]?\d[\d ()+-]{4,}\d)/gi)].map(m => m[1].trim().replace(/ +/g, ' '));
+  if (ph.length) out.phone = [...new Set(ph)].join(', ');
   return out;
 }
+/* Fills the name, date of birth and phone number from the pasted text. A number the officer typed stays.
+   When the next paste is a different person with no date of birth or number, the ones filled by the last paste are cleared. */
 function applyPaste(x) {
   const p = parsePerson(x.paste);
-  if ('last' in p) { x.first = p.first; x.mid = p.mid; x.last = p.last; }
-  if (p.dob) x.dob = p.dob;
+  if (!('last' in p)) { if (p.dob) x.dob = x.auto.dob = p.dob; return p; }
+  x.first = p.first; x.mid = p.mid; x.last = p.last;
+  if (p.dob || (x.dob && x.dob === x.auto.dob)) x.dob = p.dob || '';
+  if (!x.phone.trim() || x.phone === x.auto.phone) x.phone = p.phone || '';
+  x.auto = { dob: p.dob || '', phone: p.phone || '' };
   return p;
 }
 function preadHtml(x, i) {
@@ -2104,7 +2153,7 @@ function preadHtml(x, i) {
   const p = x.paste.trim() ? parsePerson(x.paste) : null;
   const gaps = p ? [!('last' in p) ? 'Full Name' : '', !p.dob ? 'DOB' : ''].filter(Boolean) : [];
   let t;
-  if (has) t = 'In the narrative: <b>' + esc(nameOf(x)) + '</b>' + (x.dob ? ', DOB ' + esc(fmtDate(x.dob)) : ', <b>no date of birth</b>');
+  if (has) t = 'In the narrative: <b>' + esc(nameOf(x)) + '</b>' + (x.dob ? ', DOB ' + esc(fmtDate(x.dob)) : ', <b>no date of birth</b>') + (x.phone.trim() ? ', ' + esc(x.phone.trim()) : '');
   else t = p ? 'No name read yet.' : 'Nothing pasted yet.';
   if (gaps.length) t += ' ' + gaps.join(' and ') + ' not found in the pasted text. Check it, or enter the detail below.';
   return '<p class="pread' + (gaps.length || (p && !has) ? ' warn' : !has ? ' idle' : '') + '" id="pread-' + i + '" aria-live="polite">' + t + '</p>';
@@ -2234,19 +2283,25 @@ const poNumOk = v => /^(\d{6}|#{6})$/.test(String(v || '').trim());
 const isFvirFmt = () => effKey(S) === 'fvir';
 const isCadFmt = () => effKey(S) === 'cad';
 
+const CLIP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 4.5V3h6v3.5H9z"/></svg>';
+const oneBtn = () => DISP.paste === 'one';
+const pasteSwitch = () => '<fieldset class="fld pswitch"><legend class="l">How you paste</legend><div class="set-seg two">' +
+  [['box', 'Box by box'], ['one', 'One button (trial)']].map(([v, l]) => '<label><input type="radio" name="pmode" id="pmode-' + v + '" value="' + v + '"' + (DISP.paste === v ? ' checked' : '') + '><span>' + l + '</span></label>').join('') + '</div></fieldset>';
 function panePeople() {
-  return '<h3>Persons involved</h3><p class="pblurb"><b>Copy, then paste.</b> In OneForce Core, copy the person details and then return to this app and paste the details.' + (isCadFmt() ? ' A CAD write-off needs the full name and date of birth of the victim and the other party.' : '') + '</p>' +
+  return '<h3>Persons involved</h3>' + pasteSwitch() + '<p class="pblurb">' + (oneBtn()
+    ? '<b>Copy, then tap Paste below.</b> In OneForce Core, copy the person details and then return to this app. The app reads the name, date of birth and phone number, then asks for the person’s role. Anything else you paste, you choose the box for it.'
+    : '<b>Copy, then paste.</b> In OneForce Core, copy the person details and then return to this app and paste the details.') + (isCadFmt() ? ' A CAD write-off needs the full name and date of birth of the victim and the other party.' : '') + '</p>' +
     T.people.map((x, i) => '<div class="person"><div class="person-h"><span>Person ' + (i + 1) + '</span>' + (T.people.length > 1 ? '<button class="btn sm" type="button" data-rm="' + i + '">Remove</button>' : '') + '</div>' +
       fld('Role', 'people.' + i + '.role', { select: ROLES }) +
-      fld('Person details', 'people.' + i + '.paste', { area: true, rows: 5, hint: 'Paste the details copied from OneForce Core.', ph: 'Full Name: SURNAME, Given names\nDOB: DD/MM/YYYY', attrs: ' autocomplete="off" spellcheck="false"' }) +
-      '<div class="prow"><button class="btn soft" type="button" data-paste="' + i + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 4.5V3h6v3.5H9z"/></svg>Paste from clipboard</button></div>' +
+      (oneBtn() ? '' : fld('Person details', 'people.' + i + '.paste', { area: true, rows: 5, hint: 'Paste the details copied from OneForce Core.', ph: 'Full Name: SURNAME, Given names\nDOB: DD/MM/YYYY', attrs: ' autocomplete="off" spellcheck="false"' }) +
+      '<div class="prow"><button class="btn soft" type="button" data-paste="' + i + '">' + CLIP_SVG + 'Paste from clipboard</button></div>') +
       preadHtml(x, i) +
       '<details class="pedit" data-i="' + i + '"' + (x.ed ? ' open' : '') + '><summary>Enter or correct the name and date of birth</summary><div class="grid2">' +
         fld('First name', 'people.' + i + '.first', { req: i === 0 }) + fld('Middle name(s)', 'people.' + i + '.mid') +
         fld('Surname', 'people.' + i + '.last', { hint: 'Shown in capitals in the generated text.' }) + fld('Date of birth', 'people.' + i + '.dob', { type: 'date' }) + '</div></details>' +
       (x.role === 'child' ? '<div class="grid2">' + fld('Relationship to the parties', 'people.' + i + '.rel', { hint: 'For example: son of the victim and the suspect.' }) +
         (isCadFmt() ? '' : fld('Present at this incident', 'people.' + i + '.present', { select: { '': 'Select…', yes: 'Yes', no: 'No' } })) + '</div>' : '') +
-      fld('Contact details', 'people.' + i + '.phone', { hint: 'Phone or other contact.' }) + '</div>').join('') +
+      fld('Contact details', 'people.' + i + '.phone', { hint: 'Phone or other contact. A phone number in the pasted details fills in here.' }) + '</div>').join('') +
     '<div><button class="btn" type="button" data-add="1">Add person</button></div>' +
     (kidsAny() && !isCadFmt() ? fld('Children: where they were and what they saw, heard or experienced', 'risk.kidsD', { area: true, rows: 3 }) : '');
 }
@@ -2801,7 +2856,7 @@ function renderTpl(focusId, keep) {
   $('#tplSteps').innerHTML = ST.map((x, i) => '<button class="tpl-step" type="button" data-step="' + i + '"' + (i === tStep ? ' aria-current="step"' : '') + '><b>' + (i + 1) + '</b>' + esc(x.n) + '</button>').join('');
   body.innerHTML = ST[tStep].p();
   tSeen[ST[tStep].n] = true; paintSteps();
-  body.scrollTop = y;
+  body.scrollTop = y; paintPaste();
   $('#tplBack').disabled = tStep === 0;
   $('#tplNext').textContent = tStep === ST.length - 1 ? 'Done' : 'Next: ' + ST[tStep + 1].n;
   /* focus only a tapped checkbox or radio; never move focus into a text field (that opens the keyboard) */
@@ -2853,6 +2908,7 @@ async function copyText(text, okMsg, btn) {
 
 $('#tplBody').addEventListener('input', e => {
   const el = e.target;
+  if (el.name === 'pmode') { DISP.paste = el.value; dispApply(); renderTpl(el.id, true); return; }
   if (el.id === 'tplOut') { const st = outStore(); st.text = el.value; st.edited = true; return; }
   const fv = el.getAttribute('data-fvi');
   if (fv) {
@@ -2866,10 +2922,10 @@ $('#tplBody').addEventListener('input', e => {
   const b = el.getAttribute('data-bind'); if (!b) return;
   if (el.type === 'checkbox') { setPath(b, el.checked); const row = el.closest('.rrow'); if (row) row.classList.toggle('on', el.checked); if (el.hasAttribute('data-rr')) renderTpl(el.id, true); return; }
   setPath(b, el.value);
-  const pm = b.match(/^people\.(\d+)\.(paste|first|mid|last|dob)$/);
+  const pm = b.match(/^people\.(\d+)\.(paste|first|mid|last|dob|phone)$/);
   if (pm) {
     const i = +pm[1], x = T.people[i];
-    if (pm[2] === 'paste') { applyPaste(x); for (const k of ['first', 'mid', 'last', 'dob']) { const f = document.getElementById(fid('people.' + i + '.' + k)); if (f) f.value = x[k]; } }
+    if (pm[2] === 'paste') { applyPaste(x); for (const k of ['first', 'mid', 'last', 'dob', 'phone']) { const f = document.getElementById(fid('people.' + i + '.' + k)); if (f) f.value = x[k]; } }
     const r = document.getElementById('pread-' + i); if (r) r.outerHTML = preadHtml(x, i);
     return;
   }
@@ -2910,6 +2966,134 @@ $('#tplBody').addEventListener('click', e => {
 $('#tplBack').addEventListener('click', () => gotoStep(tStep - 1));
 $('#tplNext').addEventListener('click', () => { if (tStep !== steps().length - 1) { gotoStep(tStep + 1); return; } const full = tMode !== 'fvi'; closeTpl(); if (full && P(S) != null) $('#ocOne').scrollIntoView({ behavior: animOn() ? 'smooth' : 'auto', block: 'center' }); });
 $('#tplClose').addEventListener('click', closeTpl);
+
+/* ---------- one Paste button ----------
+   Reads the clipboard once per tap and sorts what arrives: person details go to Persons once the officer picks a role;
+   anything else, the officer picks the box. Pasted items sit in T.clips, so they clear with the job and are never saved. */
+let clipN = 0, clipOpen = 0, clipAsk = false, clipBx = [];
+const blankPers = x => !(x.paste.trim() || x.first.trim() || x.last.trim() || x.dob || x.phone.trim());
+function clipPeople(txt) {
+  const seen = {}, out = [], seg = txt.split(/(?=Full Name\s*:)/i).filter(x => /^Full Name\s*:/i.test(x));
+  for (const raw of seg) {
+    const x = raw.replace(/\s*Details Copied from Person\s*$/i, '').trim(), p = parsePerson(x);
+    if (!('last' in p)) continue;
+    const r = { txt: seg.length === 1 ? txt : x, name: nameOf(p), dob: p.dob || '', phone: p.phone || '', who: null }, k = r.name + r.dob;
+    if (!seen[k]) { seen[k] = true; out.push(r); }
+  }
+  return out;
+}
+/* the person already on the job for a pasted record, if there is one */
+const recIn = r => (r.who && T.people.includes(r.who) ? r.who : T.people.find(x => (x.first.trim() || x.last.trim()) && nameOf(x) === r.name && x.dob === r.dob));
+const clipDone = c => c.put.length > 0 || (c.recs.length > 0 && c.recs.every(recIn));
+/* every box now showing in the template that text can go into, read from the steps themselves */
+function clipBoxes() {
+  const out = [], tmp = document.createElement('template');
+  steps().slice(0, -1).forEach((st, i) => {
+    tmp.innerHTML = st.p();
+    tmp.content.querySelectorAll('textarea[data-bind], input[data-bind][type="text"], input.inl.addr').forEach(n => {
+      const bind = n.getAttribute('data-bind'), pm = bind.match(/^people\.(\d+)\.(\w+)$/), am = bind.match(/^act\.(r|br)\.(c2addr|x(\d)t)$/);
+      if (pm && pm[2] !== 'phone' && pm[2] !== 'rel') return;
+      const lab = tmp.content.querySelector('label[for="' + n.id + '"]');
+      let name = (lab ? lab.textContent.replace(/\s*\*\s*$/, '') : n.getAttribute('aria-label') || '').trim();
+      if (pm) { const x = T.people[+pm[1]]; name += ' (' + (x.first.trim() || x.last.trim() ? nameOf(x) : 'Person ' + (+pm[1] + 1)) + ')'; }
+      if (am) name = (am[1] === 'r' ? 'Restraint ' : 'Condition breached ') + (am[3] ? 5 + +am[3] + ': wording' : '2: address');
+      out.push({ bind, name, area: n.tagName === 'TEXTAREA', auto: n.getAttribute('data-auto'), step: st.n, cur: i === tStep });
+    });
+  });
+  return out.filter(x => x.cur).concat(out.filter(x => !x.cur));
+}
+function paintPaste() {
+  const b = $('#tplPaste'); b.hidden = !oneBtn() || tMode === 'fvi';
+  if (b.hidden) return;
+  const n = T.clips.length, w = T.clips.filter(c => !clipDone(c)).length;
+  b.innerHTML = '<button class="btn soft" type="button" id="clipGo">' + CLIP_SVG + 'Paste</button>' + (n ? '<button class="btn' + (w ? ' todo' : '') + '" type="button" id="clipList">' + (w ? w + ' to place' : n + ' pasted') + '</button>' : '');
+}
+function clipToHtml(c) {
+  let h = '', last = null;
+  const one = c.txt.replace(/\s+/g, ' ');
+  clipBx.forEach((x, i) => {
+    if (x.step !== last) { h += (last === null ? '' : '</div>') + '<h3>' + esc(x.step) + '</h3><div class="miss">'; last = x.step; }
+    const v = String(getPath(x.bind) || '').trim(), here = v && (x.area ? v.includes(c.txt) : v === one);
+    h += '<button type="button" data-cput="' + c.id + ':' + i + '"' + (here ? ' disabled' : '') + '>' + esc(x.name) + '<span>' + (here ? 'Already here' : !v ? 'Put here' : x.area ? 'Add to end' : 'Replace') + '</span></button>';
+  });
+  return '<div class="clip-to">' + h + (last === null ? '' : '</div>') + '</div>';
+}
+function clipHtml(c) {
+  const open = clipOpen === c.id, ppl = c.recs.length > 0;
+  let h = ppl ? c.recs.map((r, i) => {
+    const x = recIn(r);
+    return '<div><p class="clip-n"><b>' + esc(r.name) + '</b><span>' + (r.dob ? 'DOB ' + esc(fmtDate(r.dob)) : 'No date of birth found') + (r.phone ? '<br>Phone ' + esc(r.phone) : '') + '</span></p>' +
+      (x ? '<p class="clip-ok">In Persons as ' + esc(ROLES[x.role]) + '</p>'
+        : '<div class="clip-roles" role="group" aria-label="Role of ' + esc(r.name) + '">' + Object.entries(ROLES).map(([k, l]) => '<button class="btn" type="button" data-crole="' + c.id + ':' + i + ':' + k + '">' + l + '</button>').join('') + '</div>') + '</div>';
+  }).join('') : '<p class="clip-t">' + esc(c.txt) + '</p>';
+  if (c.put.length) h += '<p class="clip-ok">Added to ' + esc(c.put.join(', ')) + '</p>';
+  if (open && !ppl) h += clipToHtml(c);
+  h += '<div class="clip-act">' + (open || ppl ? '' : '<button class="btn sm" type="button" data-copen="' + c.id + '">' + (c.put.length ? 'Put in another box' : 'Choose a box') + '</button>') + '<button class="btn sm" type="button" data-crm="' + c.id + '">Remove from list</button></div>';
+  return '<div class="clip">' + h + '</div>';
+}
+function paintClips() {
+  clipBx = clipBoxes();
+  const c = T.clips.find(x => x.id === clipOpen), wait = c && !clipDone(c), rest = T.clips.filter(x => x !== c);
+  $('#clipTitle').textContent = clipAsk ? 'Paste here' : wait ? (c.recs.length > 1 ? 'What are their roles?' : c.recs.length ? 'What is their role?' : 'Where does this go?') : 'Pasted items';
+  let h = clipAsk ? '<div class="fld"><label class="l" for="clipIn">Pasted text</label><span class="h">The phone did not hand over the clipboard. Press and hold in the box, then choose Paste.</span><textarea id="clipIn" class="clip-in" rows="4" autocomplete="off" spellcheck="false"></textarea></div><button class="btn primary" type="button" id="clipSort">Sort this text</button>' : '';
+  if (c) h += clipHtml(c);
+  if (rest.length) h += (c || clipAsk ? '<h3>Pasted earlier</h3>' : '') + rest.map(clipHtml).join('');
+  if (!h) h = '<p>Nothing pasted yet.</p>';
+  $('#clipBody').innerHTML = h;
+  $('#clipClose').textContent = wait ? 'Place it later' : 'Close';
+}
+function openClips(id, ask) {
+  clipOpen = id || 0; clipAsk = !!ask; $('#toast').hidden = true;
+  paintClips(); $('#clipSheet').hidden = false;
+  $('#clipSheet .clip-card').scrollTop = 0; $('#clipTitle').focus({ preventScroll: true });
+}
+function closeClips() { $('#clipSheet').hidden = true; clipOpen = 0; clipAsk = false; paintPaste(); const b = $('#clipGo'); if (b) b.focus({ preventScroll: true }); }
+function takeClip(raw) {
+  const txt = String(raw || '').replace(/\r/g, '').trim();
+  if (!txt) { openClips(0, true); return; }
+  let c = T.clips.find(x => x.txt === txt);
+  if (c) T.clips.splice(T.clips.indexOf(c), 1); else c = { id: ++clipN, txt, recs: clipPeople(txt), put: [] };
+  T.clips.unshift(c); paintPaste(); openClips(c.id);
+}
+const clipShow = n => { if (n) n.scrollIntoView({ block: 'center', behavior: animOn() ? 'smooth' : 'auto' }); };
+function clipRole(c, i, role) {
+  let x = T.people.find(y => y.role === role && blankPers(y));
+  if (!x) { x = blankPerson(role); T.people.push(x); }
+  x.paste = c.recs[i].txt; applyPaste(x); c.recs[i].who = x;
+  renderTpl(null, true);
+  if (!clipDone(c)) { paintClips(); return; }
+  closeClips(); toast('Added to Persons as ' + ROLES[role]);
+  if (steps()[tStep].p === panePeople) clipShow(document.querySelectorAll('#tplBody .person')[T.people.indexOf(x)]);
+}
+function clipPut(c, x) {
+  const v = String(getPath(x.bind) || '');
+  setPath(x.bind, x.area ? (v.trim() ? v.replace(/\s+$/, '') + '\n' : '') + c.txt : c.txt.replace(/\s+/g, ' '));
+  if (x.auto) { const [k, r] = x.auto.split(':'); T.act[k][r] = true; }
+  if (!c.put.includes(x.name)) c.put.push(x.name);
+  renderTpl(null, true); closeClips(); toast('Added to ' + x.name);
+  if (x.cur) clipShow($('#tplBody [data-bind="' + x.bind + '"]'));
+}
+$('#tplPaste').addEventListener('click', e => {
+  if (e.target.closest('#clipList')) { openClips(); return; }
+  if (!e.target.closest('#clipGo')) return;
+  (async () => {
+    let txt = '';
+    try { txt = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : ''; } catch (_) { txt = ''; }
+    takeClip(txt);
+  })();
+});
+$('#clipBody').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'clipSort') { const v = $('#clipIn').value; if (v.trim()) takeClip(v); else $('#clipIn').focus(); return; }
+  const at = k => (b.getAttribute(k) || '').split(':'), by = id => T.clips.find(x => x.id === +id);
+  if (b.hasAttribute('data-crole')) { const [id, i, r] = at('data-crole'); clipRole(by(id), +i, r); }
+  else if (b.hasAttribute('data-cput')) { const [id, i] = at('data-cput'); clipPut(by(id), clipBx[+i]); }
+  else if (b.hasAttribute('data-copen')) { clipOpen = +at('data-copen')[0]; clipAsk = false; paintClips(); $('#clipSheet .clip-card').scrollTop = 0; }
+  else if (b.hasAttribute('data-crm')) { T.clips.splice(T.clips.indexOf(by(at('data-crm')[0])), 1); if (!T.clips.length) closeClips(); else { paintClips(); paintPaste(); } }
+});
+$('#clipBody').addEventListener('paste', e => { if (e.target.id === 'clipIn') setTimeout(() => { const f = $('#clipIn'); if (f && f.value.trim()) takeClip(f.value); }, 0); });
+$('#clipClose').addEventListener('click', closeClips);
+$('#clipSheet').addEventListener('click', e => { if (e.target.id === 'clipSheet') closeClips(); });
 
 /* ---------- actions ---------- */
 const toOutcome = () => $('#outcome').scrollIntoView({ behavior: animOn() ? 'smooth' : 'auto', block: 'start' });
@@ -3195,6 +3379,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 42, d: '29/12/2026', items: ['Trial: one Paste button that stays at the bottom of the template. It reads the name, date of birth and phone number from copied person details and asks for each person’s role. For anything else, you choose the box. Pasted items stay in a list for the job, so you can use one again.', 'Switch between “Box by box” and “One button” at the top of Persons or in Settings. Box by box stays the default.', 'A phone number in the pasted person details now fills in Contact details, whichever way you paste. A number you typed stays.'] },
   { v: 41, d: '29/12/2026', items: ['Incident type names the Restraining Orders Act (ROA) and the Bail Act (BA) in full. The headings, checks and narrative after it use the abbreviations.'] },
   { v: 40, d: '29/12/2026', items: ['CAD write-off of an alleged breach that did not occur: the reasons now end with a line saying police did not issue a police order or apply for an FVRO, as no offence was identified. If police did make an application, the line records that instead.'] },
   { v: 39, d: '29/12/2026', items: ['CAD write-off of an alleged breach that did not occur: removed REASON WHY POLICE ORDER NOT ISSUED. The reason no offence was identified takes its place.'] },
@@ -3244,6 +3429,7 @@ function syncDispControls() {
   $('#setHc').checked = DISP.contrast === 'high';
   document.querySelectorAll('input[name="setTheme"]').forEach(x => { x.checked = x.value === DISP.theme; });
   document.querySelectorAll('input[name="setAccent"]').forEach(x => { x.checked = x.value === DISP.accent; });
+  document.querySelectorAll('input[name="setPaste"]').forEach(x => { x.checked = x.value === DISP.paste; });
 }
 $('#setSheet').addEventListener('change', e => {
   const t = e.target;
@@ -3252,6 +3438,7 @@ $('#setSheet').addEventListener('change', e => {
   else if (t.name === 'setView') { DISP.view = t.value; syncDispControls(); }
   else if (t.name === 'setTheme') DISP.theme = t.value;
   else if (t.name === 'setAccent') DISP.accent = t.value;
+  else if (t.name === 'setPaste') DISP.paste = t.value;
   else return;
   dispApply();
 });
@@ -3286,13 +3473,13 @@ $('#setClose').addEventListener('click', closeSettings);
 $('#setSheet').addEventListener('click', e => { if (e.target.id === 'setSheet') closeSettings(); });
 $('#sheetClose').addEventListener('click', () => { $('#sheet').hidden = true; });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('#sheet').hidden = true; });
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#setSheet').hidden) { closeSettings(); return; } if (!$('#sheet').hidden) { $('#sheet').hidden = true; return; } if (!$('#tpl').hidden) closeTpl(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#setSheet').hidden) { closeSettings(); return; } if (!$('#clipSheet').hidden) { closeClips(); return; } if (!$('#sheet').hidden) { $('#sheet').hidden = true; return; } if (!$('#tpl').hidden) closeTpl(); });
 document.addEventListener('toggle', e => { if (e.target && e.target.id === 'rtDet') routeOpen = e.target.open; if (e.target && e.target.id === 'chkMore') moreOpen = e.target.open; }, true);
 
 build();
 buildOv();
 update();
-window.__fv = { get S() { return S; }, get T() { return T; }, examples: EXAMPLES.map(x => ({ id: x.id, name: x.name, expect: x.expect, ov: x.ov || '' })), loadExample, recKey: () => recKey(S), effKey: () => effKey(S), outcome: () => outcome(S), oneForce: () => oneForce(S), flags: () => flags(S), route: () => route(S), summary, genText: () => genText(), parsePerson };
+window.__fv = { get S() { return S; }, get T() { return T; }, examples: EXAMPLES.map(x => ({ id: x.id, name: x.name, expect: x.expect, ov: x.ov || '' })), loadExample, recKey: () => recKey(S), effKey: () => effKey(S), outcome: () => outcome(S), oneForce: () => oneForce(S), flags: () => flags(S), route: () => route(S), summary, genText: () => genText(), parsePerson, takeClip, clipBoxes };
 })();
 </script>
 <script>
