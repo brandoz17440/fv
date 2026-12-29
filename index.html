@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Family violence attendance pathway (FVIR, IR or CAD write-off) and narrative generator. Proof of concept.">
-<meta name="theme-color" content="#2F4B6E" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0E141A" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0B2347" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A1C38" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FV Pathway">
@@ -22,11 +22,10 @@
   try { d = JSON.parse(localStorage.getItem('fv-display') || '{}') || {}; } catch (e) {}
   var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   r.setAttribute('data-anim', d.anim === 'on' || d.anim === 'off' ? d.anim : (rm ? 'off' : 'on'));
-  var v = ['patrol', 'night'].indexOf(d.view) > -1 ? d.view : '';
-  if (v) r.setAttribute('data-view', v);
+  var v = d.view === 'night' ? 'night' : 'patrol';
+  r.setAttribute('data-view', v);
   if (v === 'night') r.setAttribute('data-theme', 'dark');
   else if (d.theme === 'light' || d.theme === 'dark') r.setAttribute('data-theme', d.theme);
-  if (!v && ['teal', 'charcoal', 'burgundy', 'green'].indexOf(d.accent) > -1) r.setAttribute('data-accent', d.accent);
   if (d.contrast === 'high') r.setAttribute('data-contrast', 'high');
 })();
 </script>
@@ -114,49 +113,34 @@
 }
 :root[data-theme="light"] { color-scheme: light; }
 
-/* Accent colours: swap the navy for another accent, light and dark */
-:root[data-accent="teal"] { --navy: #1F6B6B; --navy-soft: #E0F0EF; --lane: #1F6B6B; }
-:root[data-accent="charcoal"] { --navy: #3A4047; --navy-soft: #EBEDEF; --lane: #3A4047; }
-:root[data-accent="burgundy"] { --navy: #7A2E3B; --navy-soft: #F6E9EB; --lane: #7A2E3B; }
-:root[data-accent="green"] { --navy: #2E6B3F; --navy-soft: #E4F1E7; --lane: #2E6B3F; }
-@media (prefers-color-scheme: dark) {
-  :root[data-accent="teal"]:not([data-theme="light"]) { --navy: #7CC6C2; --navy-soft: #16302F; --lane: #1D3D3C; }
-  :root[data-accent="charcoal"]:not([data-theme="light"]) { --navy: #B8C0C8; --navy-soft: #262B31; --lane: #2E343B; }
-  :root[data-accent="burgundy"]:not([data-theme="light"]) { --navy: #E0A1AC; --navy-soft: #33202A; --lane: #4A2530; }
-  :root[data-accent="green"]:not([data-theme="light"]) { --navy: #8CCB9C; --navy-soft: #1B3022; --lane: #23402C; }
-}
-:root[data-theme="dark"][data-accent="teal"] { --navy: #7CC6C2; --navy-soft: #16302F; --lane: #1D3D3C; }
-:root[data-theme="dark"][data-accent="charcoal"] { --navy: #B8C0C8; --navy-soft: #262B31; --lane: #2E343B; }
-:root[data-theme="dark"][data-accent="burgundy"] { --navy: #E0A1AC; --navy-soft: #33202A; --lane: #4A2530; }
-:root[data-theme="dark"][data-accent="green"] { --navy: #8CCB9C; --navy-soft: #1B3022; --lane: #23402C; }
 /* ---------- Views (Settings > View) ----------
-   Simple is the base design above. Each other view changes colour, corners and one signature detail, never the layout or wording.
-   Patrol: police blue and a chequer band. Night shift: dark, warm and low glare.
+   Each view changes colour, corners and one signature detail, never the layout or wording.
+   Patrol (the default): police blue and a chequer band. Night shift: dark, warm and low glare.
    No police logo, crest or insignia in any view. High contrast switches the signature details off. */
 :root[data-view="patrol"] {
   --bg: #E5EBF3; --surface: #FFFFFF; --surface-2: #F0F4F9; --line: #D5DFEA; --line-2: #AABBCD;
   --ink: #0B1A2D; --ink-2: #3B4D62; --ink-3: #55677C;
   --lane: #0B2347; --lane-ink: #FFFFFF; --navy: #0F4A96; --navy-ink: #FFFFFF; --navy-soft: #E2ECF8;
-  --ck1: #1552A3; --ck2: #FFFFFF; --r-s: 6px; --r: 8px; --r-l: 12px;
+  --glow: #3D8BFF; --ck1: #1552A3; --ck2: #FFFFFF; --r-s: 6px; --r: 8px; --r-l: 12px;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-view="patrol"]:not([data-theme="light"]) {
     --bg: #060C15; --surface: #0F1825; --surface-2: #152233; --line: #21334A; --line-2: #3C536E;
     --ink: #E6EDF6; --ink-2: #AEBDD0; --ink-3: #8FA1B7;
-    --lane: #0A1C38; --lane-ink: #E6EDF6; --navy: #7FB0F0; --navy-ink: #06142A; --navy-soft: #15294A; --ck1: #27569C; --ck2: #B9C8DB;
+    --lane: #0A1C38; --lane-ink: #E6EDF6; --navy: #7FB0F0; --navy-ink: #06142A; --navy-soft: #15294A; --glow: #5EA2FF; --ck1: #27569C; --ck2: #B9C8DB;
   }
 }
 :root[data-theme="dark"][data-view="patrol"] {
   --bg: #060C15; --surface: #0F1825; --surface-2: #152233; --line: #21334A; --line-2: #3C536E;
   --ink: #E6EDF6; --ink-2: #AEBDD0; --ink-3: #8FA1B7;
-  --lane: #0A1C38; --lane-ink: #E6EDF6; --navy: #7FB0F0; --navy-ink: #06142A; --navy-soft: #15294A; --ck1: #27569C; --ck2: #B9C8DB;
+  --lane: #0A1C38; --lane-ink: #E6EDF6; --navy: #7FB0F0; --navy-ink: #06142A; --navy-soft: #15294A; --glow: #5EA2FF; --ck1: #27569C; --ck2: #B9C8DB;
 }
 /* Night shift is always dark: no white and no bright blue anywhere */
 :root[data-theme="dark"][data-view="night"] {
   --bg: #070504; --surface: #120F0D; --surface-2: #1A1613; --line: #2B241F; --line-2: #54463B;
   --ink: #E2C9AA; --ink-2: #B9A086; --ink-3: #9F886E;
   --lane: #18120E; --lane-ink: #E2C9AA; --navy: #CF9248; --navy-ink: #170E05; --navy-soft: #2A1E11;
-  --path: #CF9248; --dec: #2A2010; --dec-line: #8A6A2E; --ip: #DC6B50; --nip: #93A5A0; --com: #8E8174; --ov: #C98F3A;
+  --glow: #E08A2C; --path: #CF9248; --dec: #2A2010; --dec-line: #8A6A2E; --ip: #DC6B50; --nip: #93A5A0; --com: #8E8174; --ov: #C98F3A;
   --ok: #7E9C63; --ok-soft: #1A1E12; --warn: #D3A045; --warn-soft: #241B0D; --out: #DB7A5F; --out-soft: #2C1711;
   --tip: #DB7A5F; --tip-soft: #20120D; --tip-hover: #2E1A13; --scrim: rgba(0, 0, 0, .7); --shadow: none; --lift: none;
 }
@@ -535,7 +519,7 @@ details.more[open] > .opts { padding: 0; gap: 1px; background: var(--line); }
 .fld .req { color: var(--out); }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: end; }
 @media (max-width: 520px) { .grid2:not(.keep) { grid-template-columns: minmax(0, 1fr); } .grid2 > span:empty { display: none; } }
-.pblurb { margin: -4px 0 0; font-size: 16px; line-height: 1.5; color: var(--ink-2); }
+.pblurb { margin: -8px 0 0; font-size: 16px; line-height: 1.5; color: var(--ink-2); }
 .pblurb b { color: var(--ink); }
 .person { display: grid; gap: 16px; padding: 16px 14px; border: 1px solid var(--line-2); border-radius: var(--r-l); background: var(--surface-2); }
 .person-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 38px; font-size: 18px; font-weight: 750; }
@@ -589,8 +573,6 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 .rrow textarea { min-height: 68px; }
 
 /* One Paste button: the bar above Back and Next, and the list of pasted items */
-.pswitch .set-seg { background: var(--surface-2); }
-.set-seg.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tpl-paste { flex: none; display: flex; gap: 8px; padding: 10px var(--pad) 0; border-top: 1px solid var(--line); background: var(--surface); }
 .tpl-paste + .tpl-foot { border-top: 0; }
 .tpl-paste .btn { min-height: 48px; font-size: 16px; }
@@ -629,17 +611,11 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 .set-row input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .18s ease; }
 .set-row input:checked { background: var(--navy); }
 .set-row input:checked::after { transform: translateX(20px); background: var(--navy-ink); }
-.set-sub { margin: 0 0 8px !important; font-weight: 600; }
 .set-seg { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 4px; padding: 4px; border-radius: 13px; background: var(--surface-2); }
 .set-seg label { position: relative; display: grid; place-items: center; min-height: 44px; padding: 6px 8px; border-radius: 10px; font-size: 15px; font-weight: 600; text-align: center; color: var(--ink-2); cursor: pointer; }
-.set-seg input, .sw-list input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.set-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
 .set-seg label:has(input:checked) { background: var(--navy); color: var(--navy-ink); }
-.set-seg label:has(input:focus-visible), .sw-list label:has(input:focus-visible) { outline: 3px solid var(--nip); outline-offset: 2px; }
-.sw-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.sw-list label { position: relative; display: grid; justify-items: center; gap: 6px; padding: 8px 2px; border-radius: var(--r-s); font-size: 13.5px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
-.sw-list .sw { width: 38px; height: 38px; border-radius: 50%; background: var(--c); border: 3px solid var(--surface); box-shadow: 0 0 0 1.5px var(--line-2); }
-.sw-list label:has(input:checked) { color: var(--ink); }
-.sw-list label:has(input:checked) .sw { box-shadow: 0 0 0 3px var(--navy); }
+.set-seg label:has(input:focus-visible) { outline: 3px solid var(--nip); outline-offset: 2px; }
 .set-ver { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; padding: 12px 14px; border-radius: var(--r); background: var(--surface-2); font-size: 15px; color: var(--ink-2); }
 .set-ver b { font-size: 17px; color: var(--ink); }
 .clog { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 18px; }
@@ -656,6 +632,15 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 .btn.is-copied { background: var(--ok) !important; border-color: var(--ok); color: var(--surface); }
 .btn .ck { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 
+/* ---------- Glow in the choice areas (off in high contrast) ----------
+   The question waiting for an answer glows around its choices. A chosen answer and its tick glow softly. */
+:root:not([data-contrast="high"]) :is(.q[data-state="next"] > :is(.opts, .q-sel, .q-text), .clip-roles .btn) { border-color: var(--navy); box-shadow: 0 0 0 1px color-mix(in srgb, var(--glow) 45%, transparent), 0 0 20px 1px color-mix(in srgb, var(--glow) 50%, transparent); }
+:root:not([data-contrast="high"]) .clip-roles .btn { box-shadow: 0 0 12px -2px color-mix(in srgb, var(--glow) 55%, transparent); }
+:root:not([data-contrast="high"]) :is(.opt.on, .yn label.on, .rrow.on) { box-shadow: inset 0 0 22px -4px color-mix(in srgb, var(--glow) 55%, transparent); }
+:root:not([data-contrast="high"]) :is(.opt input:checked + .box, :is(.chk-line, .ov-toggle, .rrow, .yn label, .fa-t) input:checked, [data-state="next"] > .q-head > .mark) { box-shadow: 0 0 0 3px color-mix(in srgb, var(--glow) 24%, transparent), 0 0 12px 1px color-mix(in srgb, var(--glow) 70%, transparent); }
+:root:not([data-contrast="high"]) .views label:has(input:checked) { box-shadow: inset 0 0 0 2.5px var(--navy), 0 0 18px color-mix(in srgb, var(--glow) 50%, transparent); }
+:root[data-anim="on"] :is(.opts, .q-sel, .opt, .yn label, .rrow, .box, .mark, .views label) { transition: background-color .18s ease, border-color .25s ease, box-shadow .25s ease; }
+
 /* ---------- View details (off in high contrast) ---------- */
 /* Patrol: three rows of chequers under each header */
 :root[data-view="patrol"]:not([data-contrast="high"]) :is(.top, .tpl-head) { position: relative; padding-bottom: 32px; }
@@ -666,7 +651,7 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 :root[data-view="night"] .set-row input:not(:checked)::after { background: var(--ink-2); }
 
 /* view picker */
-.views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .views label { position: relative; display: grid; align-content: start; gap: 2px; padding: 7px 7px 10px; border-radius: 13px; background: var(--surface-2); cursor: pointer; }
 .views input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .views svg { display: block; width: 100%; height: auto; margin-bottom: 6px; border-radius: 7px; box-shadow: 0 0 0 1px var(--line-2); }
@@ -700,8 +685,6 @@ details.pedit[open] > summary { margin-bottom: 14px; }
 @keyframes fvBtn { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
 @keyframes fvRail { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 /* answers and the pathway line */
-:root[data-anim="on"] .opt { transition: background-color .18s ease; }
-:root[data-anim="on"] .box { transition: background-color .15s ease, border-color .15s ease; }
 :root[data-anim="on"] .box.fv-pop { animation: fvBox .26s ease-out; }
 :root[data-anim="on"] .box.fv-pop svg { animation: fvPop .28s ease-out; }
 :root[data-anim="on"] .box.fv-pop::after { animation: fvTick .28s ease-out; }
@@ -778,7 +761,7 @@ details.pedit[open] > summary { margin-bottom: 14px; }
   <div class="sheet-card set-card" role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <h2 id="setTitle">Settings</h2>
     <h3>View</h3>
-    <div class="views" role="radiogroup" aria-label="View"><label><input type="radio" name="setView" value="simple"><svg viewBox="0 0 150 86" aria-hidden="true"><rect width="150" height="86" fill="#FFFFFF"/><rect width="150" height="20" fill="#2F4B6E"/><path d="M10 10h38" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/><path d="M15 34v52" stroke="#2F4B6E" stroke-width="2"/><circle cx="15" cy="42" r="5" fill="#2F4B6E"/><circle cx="15" cy="70" r="4.200" fill="#FFFFFF" stroke="#B6C2CC" stroke-width="2"/><path d="M29 42h52M29 70h40" stroke="#13202C" stroke-width="4" stroke-linecap="round" opacity=".75"/><rect x="29" y="50" width="110" height="11" rx="3" fill="#2F4B6E"/></svg><b>Simple</b><span>Plain and quick</span></label><label><input type="radio" name="setView" value="patrol"><svg viewBox="0 0 150 86" aria-hidden="true"><rect width="150" height="86" fill="#FFFFFF"/><rect width="150" height="20" fill="#0B2347"/><path d="M10 10h38" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/><defs><pattern id="vck" width="6" height="6" patternUnits="userSpaceOnUse" y="20"><rect width="6" height="6" fill="#fff"/><path d="M0 0h3v3H0zM3 3h3v3H3z" fill="#1552A3"/></pattern></defs><rect y="20" width="150" height="9" fill="url(#vck)"/><path d="M15 34v52" stroke="#0F4A96" stroke-width="2"/><circle cx="15" cy="42" r="5" fill="#0F4A96"/><circle cx="15" cy="70" r="4.200" fill="#FFFFFF" stroke="#AABBCD" stroke-width="2"/><path d="M29 42h52M29 70h40" stroke="#0B1A2D" stroke-width="4" stroke-linecap="round" opacity=".75"/><rect x="29" y="50" width="110" height="11" rx="3" fill="#0F4A96"/></svg><b>Patrol</b><span>Blue, chequer band</span></label><label><input type="radio" name="setView" value="night"><svg viewBox="0 0 150 86" aria-hidden="true"><rect width="150" height="86" fill="#120F0D"/><rect width="150" height="20" fill="#18120E"/><path d="M10 10h38" stroke="#E2C9AA" stroke-width="4" stroke-linecap="round" opacity=".9"/><path d="M15 34v52" stroke="#CF9248" stroke-width="2"/><circle cx="15" cy="42" r="5" fill="#8A6231"/><circle cx="15" cy="70" r="4.200" fill="#120F0D" stroke="#54463B" stroke-width="2"/><path d="M29 42h52M29 70h40" stroke="#E2C9AA" stroke-width="4" stroke-linecap="round" opacity=".75"/><rect x="29" y="50" width="110" height="11" rx="3" fill="#8A6231"/></svg><b>Night shift</b><span>Dark, low glare</span></label></div>
+    <div class="views" role="radiogroup" aria-label="View"><label><input type="radio" name="setView" value="patrol"><svg viewBox="0 0 150 86" aria-hidden="true"><rect width="150" height="86" fill="#FFFFFF"/><rect width="150" height="20" fill="#0B2347"/><path d="M10 10h38" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/><defs><pattern id="vck" width="6" height="6" patternUnits="userSpaceOnUse" y="20"><rect width="6" height="6" fill="#fff"/><path d="M0 0h3v3H0zM3 3h3v3H3z" fill="#1552A3"/></pattern></defs><rect y="20" width="150" height="9" fill="url(#vck)"/><path d="M15 34v52" stroke="#0F4A96" stroke-width="2"/><circle cx="15" cy="42" r="5" fill="#0F4A96"/><circle cx="15" cy="70" r="4.200" fill="#FFFFFF" stroke="#AABBCD" stroke-width="2"/><path d="M29 42h52M29 70h40" stroke="#0B1A2D" stroke-width="4" stroke-linecap="round" opacity=".75"/><rect x="29" y="50" width="110" height="11" rx="3" fill="#0F4A96"/></svg><b>Patrol</b><span>Blue, chequer band</span></label><label><input type="radio" name="setView" value="night"><svg viewBox="0 0 150 86" aria-hidden="true"><rect width="150" height="86" fill="#120F0D"/><rect width="150" height="20" fill="#18120E"/><path d="M10 10h38" stroke="#E2C9AA" stroke-width="4" stroke-linecap="round" opacity=".9"/><path d="M15 34v52" stroke="#CF9248" stroke-width="2"/><circle cx="15" cy="42" r="5" fill="#8A6231"/><circle cx="15" cy="70" r="4.200" fill="#120F0D" stroke="#54463B" stroke-width="2"/><path d="M29 42h52M29 70h40" stroke="#E2C9AA" stroke-width="4" stroke-linecap="round" opacity=".75"/><rect x="29" y="50" width="110" height="11" rx="3" fill="#8A6231"/></svg><b>Night shift</b><span>Dark, low glare</span></label></div>
     <h3>Colour and contrast</h3>
     <p class="set-note" id="setNight" hidden>Night shift is always dark.</p>
     <div id="setThemeBox"><div class="set-seg" role="radiogroup" aria-label="Light or dark">
@@ -786,21 +769,11 @@ details.pedit[open] > summary { margin-bottom: 14px; }
       <label><input type="radio" name="setTheme" value="light"><span>Light</span></label>
       <label><input type="radio" name="setTheme" value="dark"><span>Dark</span></label>
     </div></div>
-    <div id="setAccentBox"><p class="set-sub">Accent colour</p>
-    <div class="sw-list" role="radiogroup" aria-label="Accent colour">
-      <label><input type="radio" name="setAccent" value="navy"><span class="sw" style="--c:#2F4B6E"></span>Navy</label>
-      <label><input type="radio" name="setAccent" value="teal"><span class="sw" style="--c:#1F6B6B"></span>Teal</label>
-      <label><input type="radio" name="setAccent" value="charcoal"><span class="sw" style="--c:#3A4047"></span>Charcoal</label>
-      <label><input type="radio" name="setAccent" value="burgundy"><span class="sw" style="--c:#7A2E3B"></span>Burgundy</label>
-      <label><input type="radio" name="setAccent" value="green"><span class="sw" style="--c:#2E6B3F"></span>Green</label>
-    </div></div>
     <label class="set-row" for="setHc"><span>High contrast</span><input type="checkbox" switch id="setHc"></label>
     <label class="set-row" for="setAnim"><span>Animations</span><input type="checkbox" switch id="setAnim"></label>
     <h3>Pasting</h3>
-    <div class="set-seg two" role="radiogroup" aria-label="Pasting">
-      <label><input type="radio" name="setPaste" value="box"><span>Box by box</span></label>
-      <label><input type="radio" name="setPaste" value="one"><span>One button (trial)</span></label>
-    </div>
+    <label class="set-row" for="setPaste"><span>One Paste button</span><input type="checkbox" switch id="setPaste"></label>
+    <p class="set-note">On: one Paste button stays at the bottom of the template and sorts what you copied. Off: each person has their own paste box.</p>
     <p class="set-note">These settings stay on this phone. Job details are never saved.</p>
     <h3>App version</h3>
     <div class="set-ver" id="setVer"></div>
@@ -849,19 +822,18 @@ const count = o => (o ? Object.values(o).filter(Boolean).length : 0);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Display settings: view, colours and animations, kept on this phone only (never job details). */
-const DISP_KEY = 'fv-display', ACCENTS = { navy: '#2F4B6E', teal: '#1F6B6B', charcoal: '#3A4047', burgundy: '#7A2E3B', green: '#2E6B3F' }, VIEWS = ['simple', 'patrol', 'night'];
+const DISP_KEY = 'fv-display';
 const DISP = (() => {
   let d = {}; try { d = JSON.parse(localStorage.getItem(DISP_KEY) || '{}') || {}; } catch (_) {}
-  return { view: VIEWS.includes(d.view) ? d.view : 'simple', anim: document.documentElement.getAttribute('data-anim') === 'off' ? 'off' : 'on', theme: d.theme === 'light' || d.theme === 'dark' ? d.theme : 'auto', accent: ACCENTS[d.accent] ? d.accent : 'navy', contrast: d.contrast === 'high' ? 'high' : 'normal', paste: d.paste === 'one' ? 'one' : 'box' };
+  return { view: d.view === 'night' ? 'night' : 'patrol', anim: document.documentElement.getAttribute('data-anim') === 'off' ? 'off' : 'on', theme: d.theme === 'light' || d.theme === 'dark' ? d.theme : 'auto', contrast: d.contrast === 'high' ? 'high' : 'normal', paste: d.paste === 'one' ? 'one' : 'box' };
 })();
 const animOn = () => DISP.anim === 'on';
 function dispApply() {
   const r = document.documentElement;
   r.setAttribute('data-anim', DISP.anim);
-  if (DISP.view === 'simple') r.removeAttribute('data-view'); else r.setAttribute('data-view', DISP.view);
-  const th = DISP.view === 'night' ? 'dark' : DISP.theme; /* Night shift is always dark; the saved choice comes back with the other views */
+  r.setAttribute('data-view', DISP.view);
+  const th = DISP.view === 'night' ? 'dark' : DISP.theme; /* Night shift is always dark; the saved choice comes back with Patrol */
   if (th === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', th);
-  if (DISP.accent === 'navy' || DISP.view !== 'simple') r.removeAttribute('data-accent'); else r.setAttribute('data-accent', DISP.accent);
   if (DISP.contrast === 'high') r.setAttribute('data-contrast', 'high'); else r.removeAttribute('data-contrast');
   const lane = getComputedStyle(r).getPropertyValue('--lane').trim(); document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', lane));
   try { localStorage.setItem(DISP_KEY, JSON.stringify(DISP)); } catch (_) {}
@@ -2285,10 +2257,8 @@ const isCadFmt = () => effKey(S) === 'cad';
 
 const CLIP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 4.5V3h6v3.5H9z"/></svg>';
 const oneBtn = () => DISP.paste === 'one';
-const pasteSwitch = () => '<fieldset class="fld pswitch"><legend class="l">How you paste</legend><div class="set-seg two">' +
-  [['box', 'Box by box'], ['one', 'One button (trial)']].map(([v, l]) => '<label><input type="radio" name="pmode" id="pmode-' + v + '" value="' + v + '"' + (DISP.paste === v ? ' checked' : '') + '><span>' + l + '</span></label>').join('') + '</div></fieldset>';
 function panePeople() {
-  return '<h3>Persons involved</h3>' + pasteSwitch() + '<p class="pblurb">' + (oneBtn()
+  return '<h3>Persons involved</h3><p class="pblurb">' + (oneBtn()
     ? '<b>Copy, then tap Paste below.</b> In OneForce Core, copy the person details and then return to this app. The app reads the name, date of birth and phone number, then asks for the person’s role. Anything else you paste, you choose the box for it.'
     : '<b>Copy, then paste.</b> In OneForce Core, copy the person details and then return to this app and paste the details.') + (isCadFmt() ? ' A CAD write-off needs the full name and date of birth of the victim and the other party.' : '') + '</p>' +
     T.people.map((x, i) => '<div class="person"><div class="person-h"><span>Person ' + (i + 1) + '</span>' + (T.people.length > 1 ? '<button class="btn sm" type="button" data-rm="' + i + '">Remove</button>' : '') + '</div>' +
@@ -2908,7 +2878,6 @@ async function copyText(text, okMsg, btn) {
 
 $('#tplBody').addEventListener('input', e => {
   const el = e.target;
-  if (el.name === 'pmode') { DISP.paste = el.value; dispApply(); renderTpl(el.id, true); return; }
   if (el.id === 'tplOut') { const st = outStore(); st.text = el.value; st.edited = true; return; }
   const fv = el.getAttribute('data-fvi');
   if (fv) {
@@ -3379,6 +3348,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 43, d: '29/12/2026', items: ['Two views only: Patrol and Night shift. Simple and its accent colours are gone. Patrol is the default and still has light and dark.', 'Choice areas glow: around the question waiting for an answer, and on each answer you choose. High contrast switches the glow off.', 'The One Paste button switch is in Settings only. Both ways of pasting stay.'] },
   { v: 42, d: '29/12/2026', items: ['Trial: one Paste button that stays at the bottom of the template. It reads the name, date of birth and phone number from copied person details and asks for each person’s role. For anything else, you choose the box. Pasted items stay in a list for the job, so you can use one again.', 'Switch between “Box by box” and “One button” at the top of Persons or in Settings. Box by box stays the default.', 'A phone number in the pasted person details now fills in Contact details, whichever way you paste. A number you typed stays.'] },
   { v: 41, d: '29/12/2026', items: ['Incident type names the Restraining Orders Act (ROA) and the Bail Act (BA) in full. The headings, checks and narrative after it use the abbreviations.'] },
   { v: 40, d: '29/12/2026', items: ['CAD write-off of an alleged breach that did not occur: the reasons now end with a line saying police did not issue a police order or apply for an FVRO, as no offence was identified. If police did make an application, the line records that instead.'] },
@@ -3424,21 +3394,19 @@ const CHANGELOG = [
 ];
 function syncDispControls() {
   document.querySelectorAll('input[name="setView"]').forEach(x => { x.checked = x.value === DISP.view; });
-  $('#setThemeBox').hidden = DISP.view === 'night'; $('#setAccentBox').hidden = DISP.view !== 'simple'; $('#setNight').hidden = DISP.view !== 'night';
+  $('#setThemeBox').hidden = DISP.view === 'night'; $('#setNight').hidden = DISP.view !== 'night';
   $('#setAnim').checked = DISP.anim === 'on';
   $('#setHc').checked = DISP.contrast === 'high';
   document.querySelectorAll('input[name="setTheme"]').forEach(x => { x.checked = x.value === DISP.theme; });
-  document.querySelectorAll('input[name="setAccent"]').forEach(x => { x.checked = x.value === DISP.accent; });
-  document.querySelectorAll('input[name="setPaste"]').forEach(x => { x.checked = x.value === DISP.paste; });
+  $('#setPaste').checked = oneBtn();
 }
 $('#setSheet').addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'setAnim') DISP.anim = t.checked ? 'on' : 'off';
+  else if (t.id === 'setPaste') DISP.paste = t.checked ? 'one' : 'box';
   else if (t.id === 'setHc') DISP.contrast = t.checked ? 'high' : 'normal';
   else if (t.name === 'setView') { DISP.view = t.value; syncDispControls(); }
   else if (t.name === 'setTheme') DISP.theme = t.value;
-  else if (t.name === 'setAccent') DISP.accent = t.value;
-  else if (t.name === 'setPaste') DISP.paste = t.value;
   else return;
   dispApply();
 });
