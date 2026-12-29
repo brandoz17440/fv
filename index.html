@@ -1622,9 +1622,9 @@ function flags(s) {
     if (!s.safety) f('out', 'Record whether safety concerns are held for the victim and/or children', 's 30A, 30B');
     if (s.act62C) f('ok', 'Action recorded: ' + ACT_SHORT[s.act62C], ACT_REF[s.act62C]);
     else f('out', 'Record one action: police order, restraining order application, or written reasons for neither', 's 62C');
-    if (s.safety === 'yes' && s.act62C === 'reasons') f('warn', 'Safety concerns are held, but no police order or restraining order application is recorded. The written reasons must explain why.', 's 30A, 62C(c)');
+    if (s.safety === 'yes' && s.act62C === 'reasons') f('warn', 'Safety concerns are held, but no police order or restraining order application is recorded. ' + (legOff(s) ? 'Explain why in Incident details.' : 'The written reasons must explain why.'), 's 30A, 62C(c)');
     if (s.safety === 'no' && s.act62C === 'po') f('warn', 'No safety concerns are recorded, but a police order was issued. A police order needs a belief that it is necessary to ensure a person’s safety.', 's 30A(1)');
-    if (s.act62C === 'reasons') f('apply', 'Record the reason an FVRO or police order was not sought. Where no safety concerns are held, the standard wording is: No safety concerns held for <victim name> and/or children.', 'FV reporting, s 62C(c)');
+    if (s.act62C === 'reasons' && !legOff(s)) f('apply', 'Record the reason an FVRO or police order was not sought. Where no safety concerns are held, the standard wording is: No safety concerns held for <victim name> and/or children.', 'FV reporting, s 62C(c)');
     if (s.act62C === 'tel') f('apply', 'You must reasonably believe the s 20(1)(a) or (b) criteria are met. You may hold the respondent for up to 2 hours while the application is made and heard.', 's 18(3), 62F(1)');
     if (s.act62C === 'po') {
       f('apply', 'Explain to both parties the purpose, duration, terms and effects of the order, the consequences of breaching it, and that counselling and support services may help. Arrange an adult to explain it if a person does not readily understand English.', 's 30E(3), (4)');
@@ -1639,7 +1639,7 @@ function flags(s) {
   }
 
   if (k === 'ir') f('apply', bpoOnly(s) ? 'Breach of police order only, not immediate family: an IR (non-Family Violence) is recorded' + (ftrAny(s) ? ', even with a condition ticked' : '') + '.' : 'Extended family with no FVIR trigger: an IR is required because ' + (offYes(s) ? 'an offence is alleged' : 'a police order was issued') + '.', bpoOnly(s) ? 'OneForce FV Pathway' : 'FV reporting');
-  if (k === 'cad') f('apply', 'The CAD write-off must include full names and dates of birth, the specific relationship between the parties, details of the incident, police actions taken, and the reason an FVRO or police order was not sought.', 'FV reporting');
+  if (k === 'cad') f('apply', 'The CAD write-off must include full names and dates of birth, the specific relationship between the parties, details of the incident, police actions taken, and the reason an FVRO or police order was not sought.' + (legOff(s) ? ' No offence was identified, so the template has no separate section for that last reason. Add it to Incident details if it needs more explanation.' : ''), 'FV reporting');
   if (k && fam(s)) {
     f('apply', 'Give the victim and the perpetrator referral information on local support services. 24-hour lines: Women’s Domestic Violence Helpline 1800 007 339; Men’s Domestic Violence Helpline 1800 000 599; Crisis Care 1800 199 008.', 'FV policy');
     f('apply', 'Take reasonable steps to give the victim the report number.', 'Police Act 1892 s 135');
@@ -1696,8 +1696,10 @@ const ovReady = s => !ovActive(s) || (!!s.ov.to && !!s.ov.why.trim());
 const effKey = s => (ovActive(s) && s.ov.to ? s.ov.to : recKey(s));
 /* The s 30B matters are asked for once: in the template with the other reasons no order was issued, or on the main screen when an order or application is recorded.
    Ticks are kept in s.po30b either way, so they carry over if the outcome changes, and only print where they are asked for. */
-const s30bTpl = s => fam(s) && !poIssued(s) && (effKey(s) === 'cad' || (s62Show(s) && s.act62C === 'reasons'));
-const s30bMain = s => s62Show(s) && !!s.act62C && s.act62C !== 'reasons' && !s30bTpl(s);
+/* CAD write-off of an alleged breach that did not occur: the reasons no offence was identified stand in for the police order reasons (ss 5A, 30A and 30B), so those are not asked for. */
+const legOff = s => noBreach(s) && effKey(s) === 'cad' && !poIssued(s);
+const s30bTpl = s => fam(s) && !poIssued(s) && !legOff(s) && (effKey(s) === 'cad' || (s62Show(s) && s.act62C === 'reasons'));
+const s30bMain = s => s62Show(s) && !!s.act62C && s.act62C !== 'reasons' && !s30bTpl(s) && !legOff(s);
 const s30bAsk = s => s30bMain(s) || s30bTpl(s);
 const OUT_NAME = () => (effKey(S) ? OV_NAME[effKey(S)] : null);
 /* The app icon's branching line, drawn live. The trunk is gold from the start; the branch to the outcome in force lights up.
@@ -2264,7 +2266,7 @@ function paneNarr() {
   return head +
     fld('Details of incident', 'narrative', { area: true, rows: 14, req: true, hint: 'Third person. Refer to people by first name. Cover what was reported, what police saw and heard, and what each person said.' }) + naPaneB();
 }
-/* CAD write-off: three headings only. The CAD job itself already holds the location and the CAD text. */
+/* CAD write-off: three headings. An alleged breach that did not occur has ALLEGED OFFENCE and REASON WHY NO OFFENCE IDENTIFIED in place of the police order reason. The CAD job itself already holds the location and the CAD text. */
 /* Reasons no police order was issued, Restraining Orders Act 1997: CAD write-off (Narrative step), and an FVIR or IR that records written reasons (Actions and referrals step).
    s 5A decides whether there was family violence; s 30A sets the grounds for a police order; s 30B lists matters to consider.
    s 5A reasons are only offered when nothing recorded in the checklist points to family violence, so the text can't contradict it. */
@@ -2438,7 +2440,7 @@ function paneCad() {
     (names ? '<div class="chips">Names: ' + names + '</div>' : '') +
     naPaneA() + (noBreach(S) ? '<h4 class="fa-h">Investigation</h4>' : '') +
     fld('Incident details', 'narrative', { area: true, rows: 12, req: true, hint: 'Third person, first names. Cover what was reported, what police saw and heard, what each person said, and the actions police took.' }) +
-    naPaneB() + legPane();
+    naPaneB() + (legOff(S) ? '' : legPane());
 }
 function paneFvi() {
   const F = T.fvi;
@@ -2526,7 +2528,7 @@ function missingList() {
     }
     if (!T.relD.trim()) m.push('Relationship description');
     if (!T.narrative.trim()) m.push('Incident details');
-    m.push(...naMissing(), ...legMissing());
+    m.push(...naMissing(), ...(legOff(S) ? [] : legMissing()));
     return m;
   }
   if (S.entry.roa62B && S.entryMode === 'approved' && !T.act.entrySO.trim()) m.push('s 62B approving senior officer');
@@ -2747,7 +2749,7 @@ function genCAD() {
     ...(noBreach(S) ? [sec('ALLEGED OFFENCE:', [naLine()])] : []),
     sec('INCIDENT DETAILS:', [T.narrative.trim()]),
     ...(noBreach(S) ? [sec(naHead().toUpperCase() + ':', [naReason()])] : []),
-    sec('REASON WHY POLICE ORDER NOT ISSUED:', [cadReason()]),
+    ...(legOff(S) ? [] : [sec('REASON WHY POLICE ORDER NOT ISSUED:', [cadReason()])]),
     ...(ovActive(S) && S.ov.to ? [sec('OFFICER OVERRIDE:', ['Recommended outcome: ' + OV_OPTS[recKey(S)] + '. Proceeding with: ' + OV_OPTS[S.ov.to] + '.', 'Rationale: ' + (sentence(S.ov.why) || '[not entered]')])] : [])
   ].join('\n\n');
 }
@@ -3132,10 +3134,9 @@ const EXAMPLES = [
     Object.assign(T.act, { rptNo: true, crisis: true, advice: 'Nick was told how to apply for an FVRO' });
     exFvi('yes', 'Shane threatened to break Nick\'s arm', { ever: { 0: 'Police order issued yesterday after an argument' }, risk: { 8: 'Two incidents in two days' }, fear: { 2: 'Nick fears Shane will hurt him', 3: 'Nick is worried Ella could be hurt' } });
   } },
-  { id: 'ex16', name: 'Ex-partners, alleged breach of FVRO, contact the order permits', expect: 'cad', show: 'an alleged breach that did not occur. The CAD write-off gains the alleged offence and the reason no offence was identified.', load() {
+  { id: 'ex16', name: 'Ex-partners, alleged breach of FVRO, contact the order permits', expect: 'cad', show: 'an alleged breach that did not occur. The CAD write-off covers the alleged offence and the reason no offence was identified, in place of the police order reasons.', load() {
     Object.assign(S, { relCat: 'imm', rel: 'expartner', safety: 'no', act62C: 'reasons' }); exIncident('fvro', 'no');
-    S.fv = { na: true }; S.ftr = { none: true }; S.po30b = { a: true, c: true };
-    Object.assign(T.leg.a5, { a: true, b: true }); Object.assign(T.leg.a30, { b1: true, n: true });
+    S.fv = { na: true }; S.ftr = { none: true };
     T.people = [exP('Erin', 'Sample', '1990-02-17', 'victim'), exP('Luke', 'Sample', '1988-09-05', 'other')];
     T.relD = 'Erin and Luke were married for 6 years and separated 9 months ago. They share the care of their two children';
     T.act.boNum = '###/####';
@@ -3145,8 +3146,7 @@ const EXAMPLES = [
   } },
   { id: 'ex17', name: 'Adult brothers, alleged breach of protective bail, someone else responsible', expect: 'cad', show: 'the same path for protective bail, under s 51(2a) of the Bail Act.', load() {
     Object.assign(S, { relCat: 'ext', rel: 'sibling', safety: 'no', act62C: 'reasons' }); exIncident('bail', 'no');
-    S.fv = { na: true }; S.ftr = { none: true }; S.po30b = { a: true, g: true };
-    Object.assign(T.leg.a5, { a: true, b: true }); Object.assign(T.leg.a30, { a1: true, x: true });
+    S.fv = { na: true }; S.ftr = { none: true };
     T.people = [exP('Dean', 'Test', '1984-06-21', 'victim'), exP('Craig', 'Test', '1987-03-12', 'other')];
     T.relD = 'Dean and Craig are adult brothers who live apart. Craig is on bail for an assault on Dean';
     T.bailC = 'Not to contact or approach Dean Test, directly or indirectly';
@@ -3190,6 +3190,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 39, d: '29/12/2026', items: ['CAD write-off of an alleged breach that did not occur: removed REASON WHY POLICE ORDER NOT ISSUED. The reason no offence was identified takes its place.'] },
   { v: 38, d: '29/12/2026', items: ['FVRO and police order breaches now have the same optional tick box as protective bail, to consider a new order or application or to record reasons for neither, with a reminder about s 62C.', 'New s 30A reason: a police order was not necessary because protective bail, an FVRO or a police order is already in place.'] },
   { v: 37, d: '29/12/2026', items: ['Breach of protective bail: the s 5A, s 62A and s 62C steps are now skipped, as they are for an FVRO or police order breach. An optional tick box brings them back for an officer who wants to consider a police order or an FVRO application.'] },
   { v: 36, d: '29/12/2026', items: ['New question for breach jobs: did the investigation find a breach occurred? If it did not, no offence is recorded and the narrative covers what was alleged and why no offence was identified, under s 61 or s 62 of the Restraining Orders Act or s 51(2a) of the Bail Act.', 'New incident type: breach of protective bail.', 'CAD write-off: an officer override and its rationale now print in the narrative.', '2 new examples: an alleged breach of FVRO and an alleged breach of protective bail that did not occur.'] },
