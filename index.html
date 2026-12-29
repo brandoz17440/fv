@@ -1639,7 +1639,7 @@ function flags(s) {
   }
 
   if (k === 'ir') f('apply', bpoOnly(s) ? 'Breach of police order only, not immediate family: an IR (non-Family Violence) is recorded' + (ftrAny(s) ? ', even with a condition ticked' : '') + '.' : 'Extended family with no FVIR trigger: an IR is required because ' + (offYes(s) ? 'an offence is alleged' : 'a police order was issued') + '.', bpoOnly(s) ? 'OneForce FV Pathway' : 'FV reporting');
-  if (k === 'cad') f('apply', 'The CAD write-off must include full names and dates of birth, the specific relationship between the parties, details of the incident, police actions taken, and the reason an FVRO or police order was not sought.' + (legOff(s) ? ' No offence was identified, so the template has no separate section for that last reason. Add it to Incident details if it needs more explanation.' : ''), 'FV reporting');
+  if (k === 'cad') f('apply', 'The CAD write-off must include full names and dates of birth, the specific relationship between the parties, details of the incident, police actions taken, and the reason an FVRO or police order was not sought.' + (legOff(s) ? ' The template adds a line for that last reason under Reason why no offence identified.' : ''), 'FV reporting');
   if (k && fam(s)) {
     f('apply', 'Give the victim and the perpetrator referral information on local support services. 24-hour lines: Women’s Domestic Violence Helpline 1800 007 339; Men’s Domestic Violence Helpline 1800 000 599; Crisis Care 1800 199 008.', 'FV policy');
     f('apply', 'Take reasonable steps to give the victim the report number.', 'Police Act 1892 s 135');
@@ -2403,6 +2403,8 @@ function naReason() {
   const r = [...naReasons(), sentence(T.na.chk)].filter(Boolean);
   return r.length ? BR[S.incident].sec + ': ' + r.join(' ') : '';
 }
+/* closes the reasons in a CAD write-off, so the text still says what police did about an order (ROA s 62C). An application that was made is recorded as made. */
+const naOrder = () => (!legOff(S) ? '' : S.act62C === 'reasons' ? 'Police did not issue a police order or apply for an FVRO, as no ' + (offYes(S) ? 'breach' : 'offence') + ' was identified.' : S.act62C === 'fvro' ? 'FVRO application made on the person’s behalf (s24A(1)(b) ROA).' : S.act62C === 'tel' ? 'Telephone application made to an authorised magistrate (s18(1)(a) ROA).' : '');
 const naHead = () => (offYes(S) ? 'Reason why no breach identified' : 'Reason why no offence identified');
 const orderNumFld = lab => fld(lab, 'act.boNum', S.incident === 'fvro' ? { req: true, attrs: ' placeholder="###/####" autocomplete="off"' } : { req: true, attrs: PO_ATTRS });
 function naMissing() {
@@ -2431,7 +2433,8 @@ function naPaneB() {
     NA_OPTS().map(x => legRow('na-' + x.v, 'data-bind="na.r.' + x.v + '"' + (x.v === 'df' || x.v === 'pp' || x.v === 'nb' ? ' data-rr="1"' : ''), x, R[x.v])).join('') + '</div></fieldset>' +
     (!bail && R.df ? fld('Which s 62 defence', 'na.def', { req: true, select: Object.assign({ '': 'Select the defence…' }, Object.fromEntries(Object.entries(S62_DEF).map(([k, l]) => [k, cap(l)]))), hint: 'The Act leaves this defence for the court to decide, so record the facts that support it below.' }) : '') +
     (bail && R.pp ? '<div class="ro">The person may still have breached another bail condition. Consider s 54 of the Bail Act.</div>' : '') +
-    fld('What police checked', 'na.chk', { area: true, rows: 3, req: true, hint: bail ? 'Full sentences. For example: Police checked the bail undertaking and viewed CCTV from the shop.' : 'Full sentences. For example: Police checked the FVRO, which permits text messages about the children.' });
+    fld('What police checked', 'na.chk', { area: true, rows: 3, req: true, hint: bail ? 'Full sentences. For example: Police checked the bail undertaking and viewed CCTV from the shop.' : 'Full sentences. For example: Police checked the FVRO, which permits text messages about the children.' }) +
+    (naOrder() ? '<div class="ro">Prints last: ' + esc(naOrder()) + '</div>' : '');
 }
 function paneCad() {
   const names = T.people.filter(x => x.first.trim()).map(x => '<span class="chip-n">' + esc(x.first.trim()) + '</span>').join('');
@@ -2748,7 +2751,7 @@ function genCAD() {
     sec('PERSONS INVOLVED & RELATIONSHIP:', [...ppl.map(who), rel, sentence(T.relD)]),
     ...(noBreach(S) ? [sec('ALLEGED OFFENCE:', [naLine()])] : []),
     sec('INCIDENT DETAILS:', [T.narrative.trim()]),
-    ...(noBreach(S) ? [sec(naHead().toUpperCase() + ':', [naReason()])] : []),
+    ...(noBreach(S) ? [sec(naHead().toUpperCase() + ':', [naReason() || '[not entered]', naOrder()])] : []),
     ...(legOff(S) ? [] : [sec('REASON WHY POLICE ORDER NOT ISSUED:', [cadReason()])]),
     ...(ovActive(S) && S.ov.to ? [sec('OFFICER OVERRIDE:', ['Recommended outcome: ' + OV_OPTS[recKey(S)] + '. Proceeding with: ' + OV_OPTS[S.ov.to] + '.', 'Rationale: ' + (sentence(S.ov.why) || '[not entered]')])] : [])
   ].join('\n\n');
@@ -3190,6 +3193,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 40, d: '29/12/2026', items: ['CAD write-off of an alleged breach that did not occur: the reasons now end with a line saying police did not issue a police order or apply for an FVRO, as no offence was identified. If police did make an application, the line records that instead.'] },
   { v: 39, d: '29/12/2026', items: ['CAD write-off of an alleged breach that did not occur: removed REASON WHY POLICE ORDER NOT ISSUED. The reason no offence was identified takes its place.'] },
   { v: 38, d: '29/12/2026', items: ['FVRO and police order breaches now have the same optional tick box as protective bail, to consider a new order or application or to record reasons for neither, with a reminder about s 62C.', 'New s 30A reason: a police order was not necessary because protective bail, an FVRO or a police order is already in place.'] },
   { v: 37, d: '29/12/2026', items: ['Breach of protective bail: the s 5A, s 62A and s 62C steps are now skipped, as they are for an FVRO or police order breach. An optional tick box brings them back for an officer who wants to consider a police order or an FVRO application.'] },
