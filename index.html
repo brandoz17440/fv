@@ -2338,7 +2338,7 @@ function paneNarr() {
     fld('Information received', 'narrative', { area: true, rows: 10, req: true, hint: 'What each person told police. Third person, first names.' }) +
     fld('Witnesses spoken to', 'fvir.wit', { area: true, rows: 4, hint: 'Who police spoke to and what they said. People given the Witness role are listed in the FVIR text.' }) + naPaneB();
   return head +
-    fld('Details of incident', 'narrative', { area: true, rows: 14, req: true, hint: 'Third person. Refer to people by first name. Cover what was reported, what police saw and heard, and what each person said.' }) + naPaneB();
+    fld('Details of incident', 'narrative', { area: true, rows: 14, req: true, hint: 'Third person, first names, in the order things happened: what police saw and heard on arrival, what each person said, then what police did. The app adds the attendance, people and relationship before this, and the offences, legislation, orders and actions after it.' }) + naPaneB();
 }
 /* CAD write-off: three headings. An alleged breach that did not occur has ALLEGED OFFENCE and REASON WHY NO OFFENCE IDENTIFIED in place of the police order reason. The CAD job itself already holds the location and the CAD text. */
 /* Reasons no police order was issued, Restraining Orders Act 1997: CAD write-off (Narrative step), and an FVIR or IR that records written reasons (Actions and referrals step).
@@ -2591,8 +2591,9 @@ function paneAct() {
     chk('act.rptNo', 'Report number given to the victim (s135 Police Act)') +
     (kidsExp(S) ? chk('act.crisis', 'Crisis Care contacted (9223 1111 or 1800 199 008) to initiate DCP action for the children') : '') +
     '</div></fieldset>';
-  h += fld('Advice given', 'act.advice', { area: true, rows: 3 });
-  h += fld('Other actions', 'act.other', { area: true, rows: 2 });
+  const full = isFvirFmt() ? '' : 'Full sentences. For example: Alex was told how to apply for an FVRO.'; /* an IR prints these inside its paragraphs */
+  h += fld('Advice given', 'act.advice', { area: true, rows: 3, hint: full });
+  h += fld('Other actions', 'act.other', { area: true, rows: 2, hint: full && 'Full sentences.' });
   return h;
 }
 function missingList() {
@@ -2889,38 +2890,113 @@ function genCAD() {
   ].join('\n\n');
 }
 
-function genText() {
-  if (isFvirFmt()) return genFVIR();
-  if (isCadFmt()) return genCAD();
-  const s = S, k = effKey(s), L = [];
-  L.push(OUT_NAME() || 'Report');
-  if (isAlleged(s)) L.push('Incident type: ' + (noBreach(s) ? 'Alleged ' + BR[s.incident].long : cap(BR[s.incident].long)) + '.');
-  if (T.addr.trim()) L.push('Incident location: ' + sentence(T.addr));
-  if (T.cadText.trim()) L.push('Reason for attending / CAD text: ' + sentence(T.cadText));
-  const ppl = T.people.filter(x => x.first.trim() || x.last.trim());
-  const adults = ppl.filter(x => x.role !== 'child');
-  if (adults.length) { L.push('', 'Persons involved'); adults.forEach(x => L.push(personLine(x) + ', ' + ROLES[x.role].toLowerCase())); }
-  L.push('', 'Relationship', ...relLines(s));
-  L.push('', 'Details of incident');
-  if (T.narrative.trim()) L.push(T.narrative.trim());
-  if (noBreach(s)) L.push('Offence alleged: ' + naLine());
-  else if (s.offence === 'no') L.push('Offence alleged: No.');
-  const ol = offenceLines(s);
-  if (offYes(s) && s.offences.length) L.push('Offence(s):');
-  L.push(...ol);
-  if (noBreach(s)) L.push('', naHead(), naReason() || '[not entered]');
-  const kl = [...kidsOf().map(childLine), sentence(T.risk.kidsD)].filter(Boolean);
-  L.push('', 'Children', ...(kl.length ? kl : ['Nil']));
-  const fa = faLines();
-  if (fa.length) L.push('', 'Firearms', ...(fa.length === 1 ? ['Firearms owned, present or involved: ' + fa[0]] : fa));
-  const al = actionLines(s, true);
-  if (al.length) L.push('', 'Police actions taken', ...al);
-  if (s62Show(s) && s.act62C === 'reasons') L.push('', 'Reason FVRO / police order not sought', reasonLines().join('\n') || '[reason]');
-  if (ovActive(s) && s.ov.to) L.push('', 'Outcome: ' + OV_OPTS[s.ov.to] + '. Officer override of the recommended outcome (' + OV_OPTS[recKey(s)] + '). Rationale: ' + sentence(s.ov.why));
-  else if (k === 'ir') L.push('', bpoOnly(s) ? 'Outcome: IR (non-Family Violence). Breach of police order is the only offence, and the parties are not immediate family.' : 'Outcome: IR. Extended family member with no FVIR trigger; ' + (offYes(s) ? 'an offence is alleged.' : 'a police order was issued.'));
-  else L.push('', 'Outcome: ' + (k ? OV_OPTS[k] + '.' : 'not yet set.'));
-  return L.join('\n');
+/* IR: one account in time order, in paragraphs, with the legislation inside the sentences. Details of incident prints as the officer wrote it, in its place.
+   Order: attendance and entry; people and relationship; children; details; an alleged breach that was ruled out; family violence, offences and the suspect;
+   firearms; the decision about an order; service of the order; aftercare; why it is an IR. */
+const personIn = x => { const a = x.role === 'child' ? ageAt(x.dob) : null, d = [x.dob ? 'DOB ' + fmtDate(x.dob) : '', a != null ? a + (a === 1 ? ' year' : ' years') + ' old' : '', x.phone.trim()].filter(Boolean); return nameOf(x) + (d.length ? ' (' + d.join(', ') + ')' : ''); };
+const noStop = x => String(x).trim().replace(/[.,;]+$/, '');
+const rank = (x, ph) => { const v = noStop(x); return v ? v + (v.includes(',') ? ',' : '') : ph; }; /* "Sergeant Example, 12345, approved" */
+const numList = a => (a.length === 1 ? ' ' + a[0] : ': ' + a.map((x, i) => (i && i === a.length - 1 ? 'and ' : '') + '(' + (i + 1) + ') ' + x).join('; '));
+/* restraints read on from "not to"; custom clauses have their own wording, so they are quoted after it */
+function restraintProse(key, lead, own) {
+  const r = T.act[key], L = restraintLines(key).map(noStop), n = L.length - ['x1', 'x2', 'x3'].filter(k => r[k]).length;
+  return [n ? lead(n) + ' not to' + numList(L.slice(0, n)) : '', ...L.slice(n).map(x => own + ' “' + x + '”')].filter(Boolean);
 }
+function irFirearms() {
+  const R = T.risk, L = [];
+  if (R.fa === 'no') return ['Police identified no firearms owned, present or involved.'];
+  if (R.fa !== 'yes') return [];
+  T.people.forEach(x => {
+    const f = x.fa || {}, v = [f.own && 'owns firearm(s)', f.present && 'had firearm(s) present', f.inv && 'had firearm(s) involved'].filter(Boolean);
+    if (v.length) L.push((x.first.trim() || nameOf(x)) + ' ' + listAnd(v, v.length > 2 ? ', and ' : ' and ') + '.');
+  });
+  if (!L.length && !R.faOther.trim()) L.push('Police identified that firearms were owned, present or involved.');
+  if (R.faOther.trim()) L.push(cap(sentence(R.faOther)));
+  if (R.faLic.trim()) L.push('The licence or authorisation is: ' + sentence(R.faLic));
+  if (R.faD.trim()) L.push('The firearms are: ' + sentence(R.faD));
+  if (R.faSz === 'yes') {
+    const x = R.faFrom ? T.people[+R.faFrom.slice(1)] : null, who = x ? x.first.trim() || nameOf(x) : '', auth = faAuthShort();
+    const given = R.faAuth.s14 && FA_AUTH.filter(a => R.faAuth[a.k]).length === 1;
+    L.push(given ? (who || 'The person') + ' gave up the following items to police under ' + auth + ': ' + (sentence(R.faItems) || '[not entered].') : 'Police seized the following items' + (who ? ' from ' + who : '') + (auth ? ' under ' + auth : '') + ': ' + (sentence(R.faItems) || '[not entered].'));
+    if (R.faAuth.b62 && R.faTold) L.push('Police told ' + (who || 'the person') + ' where the weapon will be taken (s62B(5) ROA).');
+    if (R.faAuth.fa346 && R.fa347) L.push('Police entered a place without a warrant (s347 FA) and will report in writing to the Commissioner (s347(6) FA).');
+    if (R.faRcpt) L.push('Police issued a receipt' + (R.faRcptNo.trim() ? ', number ' + R.faRcptNo.trim() : '') + '.');
+    if (R.faIr.trim()) L.push('The IR number for the items is ' + R.faIr.replace(/\s/g, '') + '.');
+  }
+  if (R.faSz === 'no') L.push('Police did not seize firearms' + (R.faNoWhy.trim() ? ', for this reason: ' + sentence(R.faNoWhy) : '.'));
+  return L;
+}
+function genIR() {
+  const s = S, A = T.act, out = [], add = (...x) => { const l = x.flat().filter(Boolean).join(' '); if (l) out.push(l); };
+  const role = r => T.people.filter(x => x.role === r && (x.first.trim() || x.last.trim())), kids = kidsOf();
+  const vic = firstOf('victim') || 'the victim', sus = firstOf('other') || 'the suspect';
+  /* 1. attendance, then entry */
+  add('Police attended ' + (noStop(T.addr) || '[incident location]') + (isAlleged(s) ? ', for a reported ' + BR[s.incident].long : '') + '.', T.cadText.trim() ? 'The CAD text states: ' + sentence(T.cadText) : '');
+  if (anyEntry(s)) add('Police entered the premises under ' + listAnd(ENTRY.filter(e => s.entry[e.v]).map(e => e.out), ' and ') + '.',
+    s.entry.roa62B && s.entryMode === 'approved' ? rank(A.entrySO, '[senior officer]') + ' approved the entry (s62D ROA).' : '',
+    s.entry.roa62B && s.entryMode === 'urgent' ? 'The entry was urgent and police could not seek approval first (s62B(1a) ROA). ' + (cap(sentence(A.entryWhy)) || '[reason].') + (s.entryRpt.done ? ' Police then reported the entry to a senior officer (s62B(1b) ROA).' : '') : '',
+    s.entry.cia133b ? rank(A.entrySO133, '[senior officer]') + ' gave written approval for the entry (s133(4)(b) CIA).' : '');
+  /* 2. people and relationship */
+  const as = (r, one, many) => { const L = role(r); return L.length ? listAnd(L.map(personIn), ' and ') + ' as ' + (L.length > 1 ? many : one) : ''; };
+  const main = [as('victim', 'the victim', 'the victims'), as('other', 'the suspect', 'the suspects')].filter(Boolean), also = [as('witness', 'a witness', 'witnesses'), as('otherp', 'another person involved', 'other people involved')].filter(Boolean);
+  const kidsNow = kids.length || kidsExp(s) || T.risk.kidsD.trim();
+  const pair = firstOf('victim') && firstOf('other') ? firstOf('victim') + ' and ' + firstOf('other') : 'The parties';
+  add(main.length ? 'Police identified ' + main.join(' and ') + '.' : '', also.length ? 'Police also identified ' + also.join(' and ') + '.' : '',
+    s.rel ? pair + ' ' + REL_ARE[s.rel] + (s.rel === 'trust' ? '' : ' (' + lc(CAT[cat(s)]) + '), which is a family relationship (s4 ROA)') + '.' : '', cap(sentence(T.relD)), !kidsNow ? 'Police recorded no children as present.' : '');
+  /* 3. children */
+  add(...kids.map(x => { const rel = noStop(x.rel || ''); return x.present ? personIn(x) + (rel ? ', ' + rel + ',' : '') + (x.present === 'yes' ? ' was present.' : ' was not present.') : 'Police also identified ' + personIn(x) + (rel ? ', ' + rel + ',' : '') + ' as a child of the parties or household.'; }),
+    cap(sentence(T.risk.kidsD)), kidsExp(s) ? 'A child was exposed to family violence (s6A(1) ROA).' : '');
+  /* 4. what happened, as the officer wrote it */
+  add(sentence(T.narrative) || '[details of incident]');
+  /* 5. an alleged breach that did not occur */
+  if (noBreach(s)) {
+    const b = BR[s.incident], num = s.incident === 'bail' ? '' : A.boNum.trim();
+    add('Police investigated the alleged ' + b.name + (num ? ' ' + num : '') + ' (' + b.sec + '). ' + (s.incident === 'bail' && T.bailC.trim() ? 'The condition is: ' + sentence(T.bailC) + ' ' : '') + 'The allegation was: ' + (sentence(T.na.what) || '[not entered].'), ...naReasons(), cap(sentence(T.na.chk)), 'Police found that no breach occurred.');
+  }
+  /* 6. family violence, offences and the suspect */
+  const fv = [s.fv.a ? 'violence, or a threat of violence, towards a family member (s5A(1)(a) ROA)' : '', s.fv.b ? 'behaviour that coerced or controlled a family member, or caused them to be fearful (s5A(1)(b) ROA)' : ''].filter(Boolean);
+  const ex = QDEF.fvx.opts.filter(x => s.fvx[x.v]).map(x => lc(x.txt || x.label) + ' (s5A(2)' + x.ref + ' ROA)'), exL = listAnd(ex, ex.length > 2 ? ', and ' : ' and ');
+  const trg = [s.trig.offence ? 'they suspected family violence that is a criminal offence (s62A(a) ROA)' : '', s.trig.safety ? 'family violence had put a person’s safety at risk (s62A(b) ROA)' : ''].filter(Boolean);
+  const offs = s.offences.map(o => noStop(offenceText(o))), ob = [];
+  if (offYes(s)) ob.push(offs.length ? 'Police ' + (isBreach(s) ? 'recorded' : fv.length || ex.length ? 'also identified' : 'identified') + ' the offence' + (offs.length > 1 ? 's' : '') + ' of ' + (offs.length > 1 ? offs.slice(0, -1).join('; ') + '; and ' + offs[offs.length - 1] : offs[0]) + '.' : 'Police recorded an offence: [not selected].');
+  else if (s.offence === 'no') ob.push('Police identified no offence.');
+  if (isBreach(s) && s.incident === 'bail') ob.push('The protective bail condition breached is: ' + (sentence(T.bailC) || '[not entered].'));
+  if (isOrderBr(s)) {
+    ob.push('The order breached is ' + (A.boNum.trim() ? BR[s.incident].ord + ' number ' + A.boNum.trim() : s.incident === 'fvro' ? 'an FVRO' : 'a police order') + '.');
+    ob.push(...restraintProse('br', n => 'The condition' + (n > 1 ? 's' : '') + ' breached required ' + sus, 'The order also has this condition, which was breached:').map(x => x + '.'));
+  }
+  add(s.ftr.elder ? 'Police identified elder abuse.' : '', s.ftr.hbv ? 'Police identified honour based violence.' : '', s.ftr.alert ? 'An alert states an FVIR is required.' : '', s.ftr.sfvo ? sus.charAt(0).toUpperCase() + sus.slice(1) + ' is a declared serial family violence offender.' : '',
+    fv.length ? 'Police identified family violence, being ' + fv.join(' and ') + (ex.length ? '. This included ' + exL : '') + '.' : ex.length ? 'Police identified conduct that may constitute family violence, being ' + exL + '.' : '',
+    s62Show(s) && s.fv.na ? 'Police received no report of family violence conduct and observed none (s5A ROA).' : '',
+    s62Show(s) && trg.length ? 'Police investigated because ' + trg.join(' and ') + '.' : '', ...ob, susLine());
+  /* 7. firearms */
+  add(...irFirearms());
+  /* 8. the decision about an order, 9. its service */
+  if (s62Show(s)) {
+    const who = vic + kidTxt(), hrs = String(A.poHrs || '').trim(), m = PO_30B.filter(x => s.po30b[x.v]).map(x => LEG_30B[x.v]);
+    const con = m.length && s30bMain(s) ? ', having considered ' + listAnd(m, m.length > 2 ? ', and ' : ' and ') + ' (s30B ROA)' : '';
+    const held = s.safety === 'yes' ? 'Police held safety concerns for ' + who + '.' : s.safety === 'no' ? 'Police held no safety concerns for ' + who + '.' : '', note = cap(sentence(A.poNotes));
+    if (s.act62C === 'po') {
+      add(held, 'Police issued ' + (A.poNum.trim() ? 'police order number ' + A.poNum.trim() : 'a police order') + (hrs ? ' for ' + hrs + ' hours' : '') + ' (s30A ROA)' + con + '.', ...(A.poInc ? restraintProse('r', () => 'Under s30C ROA, the order requires ' + sus, 'The order also states:').map(x => x + '.') : []));
+      const at = (d, h) => (h ? ' at ' + h : '') + (d ? ' on ' + d : ''), ends = poExpiry().match(/^(.*) at (.*)$/), told = [A.poExV ? firstOf('victim') || 'the person protected' : '', A.poExS ? firstOf('other') || 'the person bound' : ''].filter(Boolean);
+      add(A.poSrvDate || A.poSrvTime ? 'Police served the order on ' + sus + at(fmtDate(A.poSrvDate), fmtTime(A.poSrvTime)) + '.' : '', ends ? 'It expires' + at(ends[1], ends[2]) + ' (s30F ROA).' : '', told.length ? 'Police explained the order to ' + listAnd(told, ' and ') + ' (s30E(3) ROA).' : '', note);
+    } else if (s.act62C === 'tel') add(held, 'Police made a telephone application to an authorised magistrate (s18(1)(a), s62C(a) ROA)' + con + '.', note);
+    else if (s.act62C === 'fvro') add(held, 'Police applied for an FVRO on behalf of ' + vic + ' (s24A(1)(b), s62C(a) ROA)' + con + '.', note);
+    else if (s.act62C === 'reasons') add(held, 'Police did not issue a police order or apply for an FVRO, for these reasons (s62C(c) ROA).', ...legLines().map(x => x.replace(/^(s\w+ ROA): (.)/, (_, r, c) => 'Under ' + r + ', ' + c.toLowerCase())), cap(sentence(cadExtra())) || (legLines().length ? '' : '[reason].'));
+    else add(held);
+  }
+  /* 10. aftercare */
+  add(fam(s) && A.rptNo ? 'Police gave ' + vic + ' the report number (s135 Police Act).' : '', fam(s) && kidsExp(s) && A.crisis ? 'Police contacted Crisis Care to initiate DCP action for the children.' : '', cap(sentence(A.advice)), cap(sentence(A.other)));
+  /* 11. why it is an IR */
+  if (ovActive(s) && s.ov.to) add('The recommended outcome was ' + (recKey(s) === 'cad' ? 'a CAD write-off' : 'an FVIR') + '. The officer proceeded with an IR for this reason: ' + (sentence(s.ov.why) || '[rationale].'));
+  else add(bpoOnly(s) ? 'Police recorded an IR (non-Family Violence), as breach of police order is the only offence and the parties are not immediate family.'
+    : 'Police recorded an IR, as the parties are extended family, no FVIR trigger applies and ' + (offYes(s) ? 'an offence is alleged.' : 'police issued a police order.'));
+  return out.join('\n\n');
+}
+/* how each relationship reads after "Morgan and Drew" */
+const REL_ARE = { partner: 'are partners', expartner: 'are ex-partners', intimate: 'are or were in an intimate relationship', parent: 'are parent and child under 18', guardian: 'are guardian and child under 18', adultchild: 'are parent and adult child', sibling: 'are adult siblings', cousin: 'are cousins', grand: 'are grandparent and grandchild', aunt: 'are aunt or uncle and niece or nephew', step: 'are step-relatives or in-laws', spouseRel: 'are related through a spouse or de facto partner', exSpouseRel: 'are related through a former spouse or de facto partner', casual: 'have a casual or imagined relationship', housemate: 'have another personal relationship, such as flatmates or housemates', cultural: 'have an extended cultural relationship', otherExt: 'are family members outside the immediate family', trust: 'are an older person and a person they trust, not family' };
+
+const genText = () => (isFvirFmt() ? genFVIR() : isCadFmt() ? genCAD() : genIR());
 
 function renderTpl(focusId, keep) {
   const body = $('#tplBody'), y = keep ? body.scrollTop : 0;
@@ -3500,6 +3576,7 @@ $('#btnFvi').addEventListener('click', openFvi);
 $('#btnClearEx').addEventListener('click', reset);
 /* Change log: newest first. The version number matches the offline cache version in sw.js. */
 const CHANGELOG = [
+  { v: 45, d: '30/12/2026', items: ['The IR narrative now reads as one account in the order things happened, in paragraphs, with the legislation in the sentences. It uses every detail entered: attendance, entry, people, children, what happened, family violence and offences, the suspect, firearms, the order or the reasons for none, aftercare, and why it is an IR.', 'The IR’s Details of incident box says what to write and what the app adds around it.'] },
   { v: 44, d: '30/12/2026', items: ['Edited text no longer goes out of date without warning. If the outcome changes, the app writes new text and keeps your edited copy for you to copy. If only your answers change, it shows what differs and you choose which text to use.', 'Undo after Start new job, loading an example, or removing a person, an offence or your edits.', 'New in Actions and referrals: what happened to the suspect (arrested, charged, summonsed or not located).', 'Police orders print their expiry, worked out from the time served, and who had the order explained to them.', 'Section numbers print one way everywhere: s62C ROA. “And/or children” prints only where the job has a child, and seized firearms are listed once.', 'Answered questions fold to their answer. Tap one to change it.', 'Solid blue is kept for the next step. Copy text sits in the bottom bar, and the full text shows without scrolling inside a box.', 'Bigger firearms tick boxes, Action taken as buttons, and long dropdown choices shown in full.', 'The version of each Act is in Settings and About this application.', 'Fixed: removing a person could change who firearms were “Seized from”.'] },
   { v: 43, d: '29/12/2026', items: ['Two views only: Patrol and Night shift. Simple and its accent colours are gone. Patrol is the default and still has light and dark.', 'Choice areas glow: around the question waiting for an answer, and on each answer you choose. High contrast switches the glow off.', 'The One Paste button switch is in Settings only. Both ways of pasting stay.'] },
   { v: 42, d: '29/12/2026', items: ['Trial: one Paste button that stays at the bottom of the template. It reads the name, date of birth and phone number from copied person details and asks for each person’s role. For anything else, you choose the box. Pasted items stay in a list for the job, so you can use one again.', 'Switch between “Box by box” and “One button” at the top of Persons or in Settings. Box by box stays the default.', 'A phone number in the pasted person details now fills in Contact details, whichever way you paste. A number you typed stays.'] },
